@@ -42,7 +42,6 @@ public final class ScalingOverviewScreen extends Screen {
     private final EditBox[] healthBoxes = new EditBox[ScalingConfig.TIERS.length];
     private final EditBox[] damageBoxes = new EditBox[ScalingConfig.TIERS.length];
     private final EditBox[] armorBoxes = new EditBox[ScalingConfig.TIERS.length];
-    private EditBox thresholdBox;
     private EditBox bossArmorCapBox;
     private EditBox mobArmorCapBox;
     private EditBox excludedBox;
@@ -159,9 +158,7 @@ public final class ScalingOverviewScreen extends Screen {
 
     private void buildBoss() {
         int y = 50;
-        thresholdBox = addEditBox(X_BOX1, y, BOX_W, snapshot == null ? "100.0" : trim(snapshot.bossHealthThreshold()));
         bossArmorCapBox = addEditBox(X_BOX3, y, BOX_W, snapshot == null ? "30.0" : trim(snapshot.bossArmorCap()));
-        y += 24;
         mobArmorCapBox = addEditBox(X_BOX1, y, BOX_W, snapshot == null ? "10.0" : trim(snapshot.mobArmorCap()));
         y += 24;
         excludedBox = addEditBox(X_BOX1, y, 240, snapshot == null ? "" : snapshot.excludedEntities());
@@ -298,7 +295,6 @@ public final class ScalingOverviewScreen extends Screen {
         if (!canEdit()) {
             return;
         }
-        send("boss_health_threshold", thresholdBox.getValue());
         send("boss_armor_cap", bossArmorCapBox.getValue());
         send("mob_armor_cap", mobArmorCapBox.getValue());
         send("excluded_entities", excludedBox.getValue());
@@ -407,7 +403,6 @@ public final class ScalingOverviewScreen extends Screen {
                 }
             }
             case 2 -> {
-                g.drawString(this.font, "Health thr:", 10, thresholdBox.getY() + 5, LABEL_COLOR);
                 g.drawString(this.font, "Boss cap:", X_BOX2, bossArmorCapBox.getY() + 5, LABEL_COLOR);
                 g.drawString(this.font, "Mob cap:", 10, mobArmorCapBox.getY() + 5, LABEL_COLOR);
                 g.drawString(this.font, "Excluded:", 10, excludedBox.getY() + 5, LABEL_COLOR);

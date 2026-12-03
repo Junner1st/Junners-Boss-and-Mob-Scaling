@@ -23,7 +23,6 @@ public record ConfigSnapshotPayload(
     boolean scaleAttackDamage,
     boolean scaleArmor,
     boolean debugLog,
-    double bossHealthThreshold,
     double bossArmorCap,
     double mobArmorCap,
     boolean playerScalingEnabled,
@@ -58,7 +57,6 @@ public record ConfigSnapshotPayload(
             ByteBufCodecs.BOOL.encode(buf, p.scaleAttackDamage);
             ByteBufCodecs.BOOL.encode(buf, p.scaleArmor);
             ByteBufCodecs.BOOL.encode(buf, p.debugLog);
-            ByteBufCodecs.DOUBLE.encode(buf, p.bossHealthThreshold);
             ByteBufCodecs.DOUBLE.encode(buf, p.bossArmorCap);
             ByteBufCodecs.DOUBLE.encode(buf, p.mobArmorCap);
             ByteBufCodecs.BOOL.encode(buf, p.playerScalingEnabled);
@@ -89,7 +87,6 @@ public record ConfigSnapshotPayload(
             ByteBufCodecs.BOOL.decode(buf),
             ByteBufCodecs.BOOL.decode(buf),
             ByteBufCodecs.BOOL.decode(buf),
-            ByteBufCodecs.DOUBLE.decode(buf),
             ByteBufCodecs.DOUBLE.decode(buf),
             ByteBufCodecs.DOUBLE.decode(buf),
             ByteBufCodecs.BOOL.decode(buf),

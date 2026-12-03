@@ -49,7 +49,7 @@ public final class ScalingEngine {
             return;
         }
 
-        // Classifica como boss (com vida base, ainda não escalada) e guarda para uso posterior.
+        // Classifica pelo boss bar ou lista manual e guarda para uso posterior.
         boolean boss = EntityClassifier.isBoss(mob);
         mob.setData(ScalingAttachments.IS_BOSS.get(), boss);
 
@@ -74,7 +74,8 @@ public final class ScalingEngine {
     }
 
     private static void reapply(Mob mob, String tierName) {
-        boolean boss = mob.getData(ScalingAttachments.IS_BOSS.get());
+        boolean boss = EntityClassifier.isBoss(mob);
+        mob.setData(ScalingAttachments.IS_BOSS.get(), boss);
         double playerMult = playerMultiplier(mob);
         double modMult = modMultiplier(mob);
         double healthMult = tierHealth(tierName, boss) * playerMult * modMult;

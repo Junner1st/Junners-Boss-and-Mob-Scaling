@@ -51,6 +51,9 @@ Rodar os testes:
 5. **Scaling por jogadores** (`ScalingEngine.playerMultiplier`): multiplicador extra de
    `jogadoresPróximos ^ expoente` (estilo ScalingMobs), combinado ao tier — vida e dano aumentam
    conforme mais jogadores lutam próximos ao boss, com **reavaliação dinâmica** (~2s).
+6. **Detecção de boss** (`scaling.EntityClassifier`): considera boss a entidade listada em
+   `general.boss_entities` ou que possui uma instância de `ServerBossEvent` (barra de vida de boss).
+   Mobs sem essa barra e fora da lista seguem as regras de monstros comuns.
 
 O mod é **server-side** no scaling (atributos sincronizam automaticamente), e **cliente+servidor** para a
 interface (abaixo).
@@ -61,9 +64,9 @@ interface (abaixo).
 - **Client opcional**: o mod funciona num servidor mesmo que o cliente **não** o tenha instalado (o scaling é
   server-side). Sem o mod no cliente, apenas a tela fica indisponível — os packets da tela são registrados como
   *optional*, então clientes sem o mod não são desconectados.
-- Mostra o **tier atual**, os **multiplicadores por tier**, os **toggles**, o **limiar de boss**, as **listas**
+- Mostra o **tier atual**, os **multiplicadores por tier**, os **toggles**, as **listas**
   e as **entidades escaladas próximas**.
-- **Edição in-game** (multiplicadores, toggles, limiar, listas) — **apenas para operadores** (permissão nível 2,
+- **Edição in-game** (multiplicadores, toggles, listas) — **apenas para operadores** (permissão nível 2,
   mesmo critério do comando `set_world_tier` do Apotheosis). Para não-OP a tela fica em modo somente leitura.
 
 ## Configuração
@@ -73,7 +76,6 @@ O arquivo é gerado em `config/apothboss_scaling-server.toml` (server-side). Des
 - `general.enabled`, `scale_common_mobs`, `scale_bosses` — toggles gerais.
 - `general.max_health`, `general.attack_damage`, `general.armor` — ativa/desativa cada atributo.
 - `general.excluded_entities`, `general.boss_entities` — listas por entity id (`modid:entidade`).
-- `boss_detection.health_threshold` — vida base mínima para classificar como boss.
 - `multipliers.<tier>.max_health` / `.attack_damage` / `.armor` — multiplicadores por tier
   (`haven`, `frontier`, `ascent`, `summit`, `pinnacle`).
 - `player_scaling.enabled`, `radius`, `exponent`, `dynamic` — scaling por jogadores próximos

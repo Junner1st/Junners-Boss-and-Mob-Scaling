@@ -49,7 +49,6 @@ public final class ScalingConfig {
     private static final ModConfigSpec.BooleanValue SCALE_ATTACK_DAMAGE;
     private static final ModConfigSpec.BooleanValue SCALE_ARMOR;
     private static final ModConfigSpec.BooleanValue DEBUG_LOG;
-    private static final ModConfigSpec.DoubleValue BOSS_HEALTH_THRESHOLD;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> EXCLUDED_ENTITIES;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> BOSS_ENTITIES;
     private static final ModConfigSpec.BooleanValue PLAYER_SCALING_ENABLED;
@@ -85,12 +84,6 @@ public final class ScalingConfig {
         BOSS_ENTITIES = BUILDER
             .comment("Entidades tratadas explicitamente como boss (ex.: \"iceandfire:fire_dragon\"). Formato \"modid:entidade\".")
             .defineListAllowEmpty("boss_entities", List.of(), () -> "", o -> o instanceof String);
-        BUILDER.pop();
-
-        BUILDER.push("boss_detection");
-        BOSS_HEALTH_THRESHOLD = BUILDER
-            .comment("Vida base máxima mínima (antes do scaling) para classificar uma entidade como boss.")
-            .defineInRange("health_threshold", 100.0, 0.0, Double.MAX_VALUE);
         BUILDER.pop();
 
         BUILDER.push("player_scaling");
@@ -203,10 +196,6 @@ public final class ScalingConfig {
 
     public static boolean debugLog() {
         return DEBUG_LOG.get();
-    }
-
-    public static double bossHealthThreshold() {
-        return BOSS_HEALTH_THRESHOLD.get();
     }
 
     public static List<String> excludedEntities() {
@@ -328,7 +317,6 @@ public final class ScalingConfig {
                 case "scale_attack_damage" -> SCALE_ATTACK_DAMAGE.set(Boolean.parseBoolean(value));
                 case "scale_armor" -> SCALE_ARMOR.set(Boolean.parseBoolean(value));
                 case "debug_log" -> DEBUG_LOG.set(Boolean.parseBoolean(value));
-                case "boss_health_threshold" -> BOSS_HEALTH_THRESHOLD.set(clamp(Double.parseDouble(value), 0.0, Double.MAX_VALUE));
                 case "excluded_entities" -> EXCLUDED_ENTITIES.set(parseList(value));
                 case "boss_entities" -> BOSS_ENTITIES.set(parseList(value));
                 case "player_scaling.enabled" -> PLAYER_SCALING_ENABLED.set(Boolean.parseBoolean(value));
@@ -434,7 +422,7 @@ public final class ScalingConfig {
         String tier = TierResolver.tierName(player);
         return new ConfigSnapshotPayload(
             isEnabled(), scaleCommonMobs(), scaleBosses(), scaleMaxHealth(), scaleAttackDamage(), scaleArmor(), debugLog(),
-            bossHealthThreshold(), bossArmorCap(), mobArmorCap(),
+            bossArmorCap(), mobArmorCap(),
             playerScalingEnabled(), playerScalingRadius(), playerScalingExponent(), playerScalingDynamic(),
             modMultMinecraft(), modMultDefault(), modMultApotheosis(), String.join(",", modMultOverrides()),
             String.join(",", excludedEntities()),

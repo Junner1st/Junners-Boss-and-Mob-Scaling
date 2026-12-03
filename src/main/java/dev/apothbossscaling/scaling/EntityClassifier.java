@@ -1,41 +1,59 @@
 package dev.apothbossscaling.scaling;
 
 import dev.apothbossscaling.config.ScalingConfig;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Monster;
 
 /**
- * Classifica entidades em "boss" ou "mob comum" sem depender de API universal de boss (que não existe).
+ * Classifica entidades em "boss" ou "mob comum" pelo boss bar ou pela lista manual.
  * <p>
- * Heurística:
  * <ul>
- * <li>Boss: tipo na lista {@code boss_entities}, ou um boss vanilla conhecido, ou vida base &gt;= limiar.</li>
+ * <li>Boss: tipo listado em {@code boss_entities} ou entidade que possui um {@link ServerBossEvent}.</li>
  * <li>Mob comum: hostil ({@link Monster}) que não é boss.</li>
  * <li>Animais passivos/neutros nunca são escalados.</li>
  * </ul>
  */
 public final class EntityClassifier {
 
-    /** Bosses vanilla sempre tratados como boss (não há API de boss bar; estes são os canônicos). */
-    private static final Set<String> VANILLA_BOSSES = Set.of(
-        "minecraft:wither", "minecraft:ender_dragon", "minecraft:warden", "minecraft:elder_guardian");
+    private static final ClassValue<List<Field>> BOSS_BAR_FIELDS = new ClassValue<>() {
+        @Override
+        protected List<Field> computeValue(Class<?> type) {
+            List<Field> fields = new ArrayList<>();
+            for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+                for (Field field : current.getDeclaredFields()) {
+                    if (!Modifier.isStatic(field.getModifiers())
+                        && ServerBossEvent.class.isAssignableFrom(field.getType()) && field.trySetAccessible()) {
+                        fields.add(field);
+                    }
+                }
+            }
+            return List.copyOf(fields);
+        }
+    };
 
     private EntityClassifier() {}
 
     public static boolean isBoss(Mob mob) {
-        String id = entityId(mob);
-        List<String> bossList = ScalingConfig.bossEntities();
-        if (bossList.contains(id)) {
+        if (ScalingConfig.bossEntities().contains(entityId(mob))) {
             return true;
         }
-        if (VANILLA_BOSSES.contains(id)) {
-            return true;
+        for (Field field : BOSS_BAR_FIELDS.get(mob.getClass())) {
+            try {
+                if (field.get(mob) instanceof ServerBossEvent) {
+                    return true;
+                }
+            } catch (IllegalAccessException ignored) {
+                // Outros campos acessíveis ainda podem conter o boss bar.
+            }
         }
-        return mob.getMaxHealth() >= ScalingConfig.bossHealthThreshold();
+        return false;
     }
 
     /**
