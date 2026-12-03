@@ -5,6 +5,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
@@ -24,6 +25,13 @@ import net.minecraft.world.entity.monster.Monster;
 public final class EntityClassifier {
 
     public enum Category { COMMON, MINI_BOSS, BOSS, WORLD_BOSS }
+
+    private static final Set<String> ETERNAL_STARLIGHT_BOSSES = Set.of(
+        "eternal_starlight:the_gatekeeper",
+        "eternal_starlight:starlight_golem",
+        "eternal_starlight:lunar_monstrosity"
+    );
+    private static final String ETERNAL_STARLIGHT_PERMAFROST = "eternal_starlight:permafrost";
 
     private static final ClassValue<List<Field>> BOSS_BAR_FIELDS = new ClassValue<>() {
         @Override
@@ -57,6 +65,12 @@ public final class EntityClassifier {
             return Category.MINI_BOSS;
         }
         if (ScalingConfig.bossEntities().contains(id)) {
+            return Category.BOSS;
+        }
+        if (id.equals(ETERNAL_STARLIGHT_PERMAFROST)) {
+            return Category.MINI_BOSS;
+        }
+        if (ETERNAL_STARLIGHT_BOSSES.contains(id)) {
             return Category.BOSS;
         }
         if (IceAndFireClassification.isIceAndFire(id)) {

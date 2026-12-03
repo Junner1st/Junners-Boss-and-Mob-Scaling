@@ -60,6 +60,9 @@ Rodar os testes:
    e Dread Lich são Mini-Boss. Outros mobs de combate usam Common. Criaturas domesticadas,
    dragões jovens e criaturas não combatentes ficam excluídos. Invaders e Elites do Apotheosis
    também ficam excluídos. A integração usa os IDs `iceandfire:*`, sem dependência do mod.
+8. **Eternal Starlight** (opcional): The Gatekeeper, Starlight Golem e Lunar Monstrosity são
+   Boss; Permafrost é Mini-Boss. A classificação usa os IDs `eternal_starlight:*`, sem
+   dependência do mod. As listas manuais continuam tendo prioridade.
 
 O mod é **server-side** no scaling (atributos sincronizam automaticamente), e **cliente+servidor** para a
 interface (abaixo).
