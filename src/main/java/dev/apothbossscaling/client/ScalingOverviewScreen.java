@@ -34,7 +34,10 @@ public final class ScalingOverviewScreen extends Screen {
 
     private ConfigSnapshotPayload snapshot;
     private int currentTab;
-    private boolean tiersBoss;
+    private int tierMode;
+    private static final String[] TIER_MODES = { "Common", "Mini-Boss", "Boss", "World Boss" };
+    private static final String[] TIER_PREFIXES = { "", "mini_boss_", "boss_", "world_boss_" };
+    private static final String[] TIER_RESETS = { "reset_tiers", "reset_mini_boss_tiers", "reset_boss_tiers", "reset_world_boss_tiers" };
     private String selectedMod;
     private int modScroll;
     private int yModsList;
@@ -46,8 +49,11 @@ public final class ScalingOverviewScreen extends Screen {
     private EditBox mobArmorCapBox;
     private EditBox excludedBox;
     private EditBox bossBox;
+    private EditBox miniBossBox;
+    private EditBox worldBossBox;
     private EditBox radiusBox;
-    private EditBox exponentBox;
+    private final EditBox[] healthExponentBoxes = new EditBox[3];
+    private final EditBox[] damageExponentBoxes = new EditBox[3];
     private EditBox minecraftMultBox;
     private EditBox defaultMultBox;
     private EditBox apotheosisMultBox;
@@ -109,10 +115,10 @@ public final class ScalingOverviewScreen extends Screen {
             addRenderableWidget(btn);
         }
 
-        Button mode = Button.builder(Component.literal("Mode: " + (tiersBoss ? "Boss" : "Common")), b -> {
-            this.tiersBoss = !this.tiersBoss;
+        Button mode = Button.builder(Component.literal("Mode: " + TIER_MODES[tierMode]), b -> {
+            this.tierMode = (this.tierMode + 1) % TIER_MODES.length;
             this.rebuildWidgets();
-        }).bounds(10, 74, 140, 20).build();
+        }).bounds(10, 74, 160, 20).build();
         addRenderableWidget(mode);
 
         List<Double> healthList;
@@ -120,14 +126,25 @@ public final class ScalingOverviewScreen extends Screen {
         List<Double> armorList;
         if (snapshot == null) {
             healthList = damageList = armorList = null;
-        } else if (tiersBoss) {
-            healthList = snapshot.bossMaxHealthMultipliers();
-            damageList = snapshot.bossAttackDamageMultipliers();
-            armorList = snapshot.bossArmorMultipliers();
         } else {
-            healthList = snapshot.maxHealthMultipliers();
-            damageList = snapshot.attackDamageMultipliers();
-            armorList = snapshot.armorMultipliers();
+            healthList = switch (tierMode) {
+                case 1 -> snapshot.miniHealthMultipliers();
+                case 2 -> snapshot.bossMaxHealthMultipliers();
+                case 3 -> snapshot.worldHealthMultipliers();
+                default -> snapshot.maxHealthMultipliers();
+            };
+            damageList = switch (tierMode) {
+                case 1 -> snapshot.miniDamageMultipliers();
+                case 2 -> snapshot.bossAttackDamageMultipliers();
+                case 3 -> snapshot.worldDamageMultipliers();
+                default -> snapshot.attackDamageMultipliers();
+            };
+            armorList = switch (tierMode) {
+                case 1 -> snapshot.miniArmorMultipliers();
+                case 2 -> snapshot.bossArmorMultipliers();
+                case 3 -> snapshot.worldArmorMultipliers();
+                default -> snapshot.armorMultipliers();
+            };
         }
 
         int y = 104;
@@ -146,7 +163,7 @@ public final class ScalingOverviewScreen extends Screen {
         if (!canEdit()) {
             return;
         }
-        send(tiersBoss ? "reset_boss_tiers" : "reset_tiers", "");
+        send(TIER_RESETS[tierMode], "");
     }
 
     private void applyPreset(String id) {
@@ -164,6 +181,10 @@ public final class ScalingOverviewScreen extends Screen {
         excludedBox = addEditBox(X_BOX1, y, 240, snapshot == null ? "" : snapshot.excludedEntities());
         y += 24;
         bossBox = addEditBox(X_BOX1, y, 240, snapshot == null ? "" : snapshot.bossEntities());
+        y += 24;
+        miniBossBox = addEditBox(X_BOX1, y, 240, snapshot == null ? "" : snapshot.miniBossEntities());
+        y += 24;
+        worldBossBox = addEditBox(X_BOX1, y, 240, snapshot == null ? "" : snapshot.worldBossEntities());
         addApplyButton(y + 28, this::applyBoss);
     }
 
@@ -173,14 +194,23 @@ public final class ScalingOverviewScreen extends Screen {
         addToggle("player_scaling.dynamic", "Dynamic", 140, y, 110);
         y += 24;
         radiusBox = addEditBox(X_BOX1, y, BOX_W, snapshot == null ? "100.0" : trim(snapshot.playerScalingRadius()));
-        exponentBox = addEditBox(X_BOX3, y, BOX_W, snapshot == null ? "0.5" : trim(snapshot.playerScalingExponent()));
-        addApplyButton(y + 28, this::applyPlayer);
+        y += 28;
+        double[] health = snapshot == null ? new double[] { 0.20, 0.40, 0.60 }
+            : new double[] { snapshot.miniHealthExponent(), snapshot.bossHealthExponent(), snapshot.worldHealthExponent() };
+        double[] damage = snapshot == null ? new double[] { 0.0, 0.10, 0.15 }
+            : new double[] { snapshot.miniDamageExponent(), snapshot.bossDamageExponent(), snapshot.worldDamageExponent() };
+        for (int i = 0; i < 3; i++) {
+            int rowY = y + i * 22;
+            healthExponentBoxes[i] = addEditBox(X_BOX2, rowY, BOX_W, trim(health[i]));
+            damageExponentBoxes[i] = addEditBox(X_BOX3, rowY, BOX_W, trim(damage[i]));
+        }
+        addApplyButton(y + 3 * 22 + 8, this::applyPlayer);
     }
 
     private void buildMods() {
         int y = 56;
         minecraftMultBox = addEditBox(X_BOX1, y, BOX_W, snapshot == null ? "1.0" : trim(snapshot.modMultMinecraft()));
-        defaultMultBox = addEditBox(X_BOX2, y, BOX_W, snapshot == null ? "1.5" : trim(snapshot.modMultDefault()));
+        defaultMultBox = addEditBox(X_BOX2, y, BOX_W, snapshot == null ? "1.0" : trim(snapshot.modMultDefault()));
         apotheosisMultBox = addEditBox(X_BOX3, y, BOX_W, snapshot == null ? "0.7" : trim(snapshot.modMultApotheosis()));
         addApplyButton(y + 26, this::applyFactors);
 
@@ -283,7 +313,7 @@ public final class ScalingOverviewScreen extends Screen {
         if (!canEdit()) {
             return;
         }
-        String prefix = tiersBoss ? "boss_" : "";
+        String prefix = TIER_PREFIXES[tierMode];
         for (int i = 0; i < ScalingConfig.TIERS.length; i++) {
             send(prefix + "max_health." + ScalingConfig.TIERS[i], healthBoxes[i].getValue());
             send(prefix + "attack_damage." + ScalingConfig.TIERS[i], damageBoxes[i].getValue());
@@ -299,6 +329,8 @@ public final class ScalingOverviewScreen extends Screen {
         send("mob_armor_cap", mobArmorCapBox.getValue());
         send("excluded_entities", excludedBox.getValue());
         send("boss_entities", bossBox.getValue());
+        send("mini_boss_entities", miniBossBox.getValue());
+        send("world_boss_entities", worldBossBox.getValue());
     }
 
     private void applyPlayer() {
@@ -306,7 +338,11 @@ public final class ScalingOverviewScreen extends Screen {
             return;
         }
         send("player_scaling.radius", radiusBox.getValue());
-        send("player_scaling.exponent", exponentBox.getValue());
+        String[] categories = { "mini_boss", "boss", "world_boss" };
+        for (int i = 0; i < categories.length; i++) {
+            send("player_scaling." + categories[i] + "_health_exponent", healthExponentBoxes[i].getValue());
+            send("player_scaling." + categories[i] + "_damage_exponent", damageExponentBoxes[i].getValue());
+        }
     }
 
     private void applyFactors() {
@@ -407,10 +443,17 @@ public final class ScalingOverviewScreen extends Screen {
                 g.drawString(this.font, "Mob cap:", 10, mobArmorCapBox.getY() + 5, LABEL_COLOR);
                 g.drawString(this.font, "Excluded:", 10, excludedBox.getY() + 5, LABEL_COLOR);
                 g.drawString(this.font, "Bosses:", 10, bossBox.getY() + 5, LABEL_COLOR);
+                g.drawString(this.font, "Mini-Bosses:", 10, miniBossBox.getY() + 5, LABEL_COLOR);
+                g.drawString(this.font, "World Bosses:", 10, worldBossBox.getY() + 5, LABEL_COLOR);
             }
             case 3 -> {
                 g.drawString(this.font, "Radius:", 10, radiusBox.getY() + 5, LABEL_COLOR);
-                g.drawString(this.font, "Exponent:", X_BOX2, exponentBox.getY() + 5, LABEL_COLOR);
+                g.drawString(this.font, "Health exp", X_BOX2, healthExponentBoxes[0].getY() - 12, LABEL_COLOR);
+                g.drawString(this.font, "Damage exp", X_BOX3, damageExponentBoxes[0].getY() - 12, LABEL_COLOR);
+                String[] categories = { "Mini", "Boss", "World" };
+                for (int i = 0; i < categories.length; i++) {
+                    g.drawString(this.font, categories[i], 10, healthExponentBoxes[i].getY() + 5, LABEL_COLOR);
+                }
             }
             case 4 -> {
                 g.drawString(this.font, "vanilla", X_BOX1, minecraftMultBox.getY() - 12, LABEL_COLOR);

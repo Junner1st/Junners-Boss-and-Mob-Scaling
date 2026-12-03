@@ -12,15 +12,18 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Monster;
 
 /**
- * Classifica entidades em "boss" ou "mob comum" pelo boss bar ou pela lista manual.
+ * Classifica entidades em três categorias de boss ou como mob comum.
  * <p>
  * <ul>
- * <li>Boss: tipo listado em {@code boss_entities} ou entidade que possui um {@link ServerBossEvent}.</li>
+ * <li>World boss e mini-boss: listas manuais, nessa ordem de prioridade.</li>
+ * <li>Boss: lista manual {@code boss_entities} ou entidade que possui um {@link ServerBossEvent}.</li>
  * <li>Mob comum: hostil ({@link Monster}) que não é boss.</li>
- * <li>Animais passivos/neutros nunca são escalados.</li>
+ * <li>Animais passivos/neutros fora das listas e sem boss bar não são escalados.</li>
  * </ul>
  */
 public final class EntityClassifier {
+
+    public enum Category { COMMON, MINI_BOSS, BOSS, WORLD_BOSS }
 
     private static final ClassValue<List<Field>> BOSS_BAR_FIELDS = new ClassValue<>() {
         @Override
@@ -41,19 +44,31 @@ public final class EntityClassifier {
     private EntityClassifier() {}
 
     public static boolean isBoss(Mob mob) {
-        if (ScalingConfig.bossEntities().contains(entityId(mob))) {
-            return true;
+        return category(mob) != Category.COMMON;
+    }
+
+    /** Explicit lists take precedence over the default boss-bar classification. */
+    public static Category category(Mob mob) {
+        String id = entityId(mob);
+        if (ScalingConfig.worldBossEntities().contains(id)) {
+            return Category.WORLD_BOSS;
+        }
+        if (ScalingConfig.miniBossEntities().contains(id)) {
+            return Category.MINI_BOSS;
+        }
+        if (ScalingConfig.bossEntities().contains(id)) {
+            return Category.BOSS;
         }
         for (Field field : BOSS_BAR_FIELDS.get(mob.getClass())) {
             try {
                 if (field.get(mob) instanceof ServerBossEvent) {
-                    return true;
+                    return Category.BOSS;
                 }
             } catch (IllegalAccessException ignored) {
                 // Outros campos acessíveis ainda podem conter o boss bar.
             }
         }
-        return false;
+        return Category.COMMON;
     }
 
     /**

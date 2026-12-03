@@ -36,8 +36,8 @@ public final class ScalingAttachments {
         ATTACHMENT_TYPES.register("damage_multiplier", () -> AttachmentType.builder(() -> 1.0F).serialize(Codec.FLOAT).build());
 
     /**
-     * Se a entidade foi classificada como boss. Usado para aplicar o scaling por jogadores apenas em boss.
-     * Persistido para a classificação não mudar quando a vida já está escalada.
+     * Marcador de boss legado, mantido para compatibilidade com saves anteriores.
+     * A categoria atual é sempre recalculada pelo EntityClassifier.
      */
     public static final Supplier<AttachmentType<Boolean>> IS_BOSS =
         ATTACHMENT_TYPES.register("is_boss", () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).build());

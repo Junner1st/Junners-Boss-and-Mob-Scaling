@@ -2,6 +2,7 @@ package dev.apothbossscaling.scaling;
 
 import dev.apothbossscaling.attachment.ScalingAttachments;
 import dev.apothbossscaling.config.ScalingConfig;
+import dev.apothbossscaling.scaling.EntityClassifier.Category;
 import dev.apothbossscaling.tier.TierResolver;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -13,8 +14,8 @@ import net.minecraft.world.phys.AABB;
 /**
  * Orquestra o scaling: resolve o tier, classifica a entidade e aplica os multiplicadores.
  * <p>
- * O multiplicador final é {@code tier * jogadoresPróximos^expoente} (estilo ScalingMobs), aplicado
- * a vida e dano. A reavaliação dinâmica ajusta conforme jogadores se aproximam/afastam.
+ * Vida e dano usam expoentes de jogadores separados por categoria; armadura usa apenas tier e mod.
+ * A reavaliação dinâmica ajusta conforme jogadores se aproximam/afastam.
  */
 public final class ScalingEngine {
 
@@ -49,22 +50,22 @@ public final class ScalingEngine {
             return;
         }
 
-        // Classifica pelo boss bar ou lista manual e guarda para uso posterior.
-        boolean boss = EntityClassifier.isBoss(mob);
-        mob.setData(ScalingAttachments.IS_BOSS.get(), boss);
+        // Classifica pelo boss bar ou listas manuais e guarda a compatibilidade com saves antigos.
+        Category category = EntityClassifier.category(mob);
+        mob.setData(ScalingAttachments.IS_BOSS.get(), category != Category.COMMON);
 
-        double playerMult = playerMultiplier(mob);
         double modMult = modMultiplier(mob);
-        double healthMult = tierHealth(tierName, boss) * playerMult * modMult;
-        double damageMult = tierDamage(tierName, boss) * playerMult * modMult;
-        double armorMult = tierArmor(tierName, boss) * playerMult * modMult;
+        int players = nearbyPlayers(mob, category);
+        double healthMult = tierHealth(tierName, category) * playerMultiplier(players, healthExponent(category)) * modMult;
+        double damageMult = tierDamage(tierName, category) * playerMultiplier(players, damageExponent(category)) * modMult;
+        double armorMult = tierArmor(tierName, category) * modMult;
 
         float healthPct = mob.getHealth() / mob.getMaxHealth();
         if (ScalingConfig.scaleMaxHealth()) {
             AttributeScaler.applyMaxHealth(mob, healthMult);
         }
         if (ScalingConfig.scaleArmor()) {
-            AttributeScaler.applyArmor(mob, armorMult, boss ? ScalingConfig.bossArmorCap() : ScalingConfig.mobArmorCap());
+            AttributeScaler.applyArmor(mob, armorMult, armorCap(category));
         }
         mob.setData(ScalingAttachments.SCALED_TIER.get(), tierName);
         mob.setData(ScalingAttachments.DAMAGE_MULTIPLIER.get(), (float) damageMult);
@@ -74,20 +75,20 @@ public final class ScalingEngine {
     }
 
     private static void reapply(Mob mob, String tierName) {
-        boolean boss = EntityClassifier.isBoss(mob);
-        mob.setData(ScalingAttachments.IS_BOSS.get(), boss);
-        double playerMult = playerMultiplier(mob);
+        Category category = EntityClassifier.category(mob);
+        mob.setData(ScalingAttachments.IS_BOSS.get(), category != Category.COMMON);
         double modMult = modMultiplier(mob);
-        double healthMult = tierHealth(tierName, boss) * playerMult * modMult;
-        double damageMult = tierDamage(tierName, boss) * playerMult * modMult;
-        double armorMult = tierArmor(tierName, boss) * playerMult * modMult;
+        int players = nearbyPlayers(mob, category);
+        double healthMult = tierHealth(tierName, category) * playerMultiplier(players, healthExponent(category)) * modMult;
+        double damageMult = tierDamage(tierName, category) * playerMultiplier(players, damageExponent(category)) * modMult;
+        double armorMult = tierArmor(tierName, category) * modMult;
 
         float healthPct = mob.getHealth() / mob.getMaxHealth();
         if (ScalingConfig.scaleMaxHealth()) {
             AttributeScaler.applyMaxHealth(mob, healthMult);
         }
         if (ScalingConfig.scaleArmor()) {
-            AttributeScaler.applyArmor(mob, armorMult, boss ? ScalingConfig.bossArmorCap() : ScalingConfig.mobArmorCap());
+            AttributeScaler.applyArmor(mob, armorMult, armorCap(category));
         }
         mob.setData(ScalingAttachments.DAMAGE_MULTIPLIER.get(), (float) damageMult);
         mob.setHealth(healthPct * mob.getMaxHealth());
@@ -104,12 +105,13 @@ public final class ScalingEngine {
             return;
         }
 
-        boolean boss = mob.getData(ScalingAttachments.IS_BOSS.get());
-        double playerMult = playerMultiplier(mob);
+        Category category = EntityClassifier.category(mob);
+        mob.setData(ScalingAttachments.IS_BOSS.get(), category != Category.COMMON);
         double modMult = modMultiplier(mob);
-        double damageMult = tierDamage(tier, boss) * playerMult * modMult;
-        double healthMult = tierHealth(tier, boss) * playerMult * modMult;
-        double armorMult = tierArmor(tier, boss) * playerMult * modMult;
+        int players = nearbyPlayers(mob, category);
+        double damageMult = tierDamage(tier, category) * playerMultiplier(players, damageExponent(category)) * modMult;
+        double healthMult = tierHealth(tier, category) * playerMultiplier(players, healthExponent(category)) * modMult;
+        double armorMult = tierArmor(tier, category) * modMult;
 
         float current = mob.getData(ScalingAttachments.DAMAGE_MULTIPLIER.get());
         boolean changed = Math.abs(damageMult - current) >= 1e-4;
@@ -119,13 +121,15 @@ public final class ScalingEngine {
             AttributeScaler.applyMaxHealth(mob, healthMult);
         }
         if (ScalingConfig.scaleArmor()) {
-            AttributeScaler.applyArmor(mob, armorMult, boss ? ScalingConfig.bossArmorCap() : ScalingConfig.mobArmorCap());
+            AttributeScaler.applyArmor(mob, armorMult, armorCap(category));
         }
 
         if (changed) {
             mob.setData(ScalingAttachments.DAMAGE_MULTIPLIER.get(), (float) damageMult);
-            mob.setHealth(healthPct * mob.getMaxHealth());
             ScalingConfig.debug("Reescalado {} por jogadores próximos (vida x{}, dano x{}, armadura x{})", mob.getName().getString(), healthMult, damageMult, armorMult);
+        }
+        if (ScalingConfig.scaleMaxHealth()) {
+            mob.setHealth(healthPct * mob.getMaxHealth());
         }
     }
 
@@ -147,16 +151,35 @@ public final class ScalingEngine {
         }
     }
 
-    private static double tierHealth(String tier, boolean boss) {
-        return boss ? ScalingConfig.bossMaxHealthMultiplier(tier) : ScalingConfig.maxHealthMultiplier(tier);
+    private static double tierHealth(String tier, Category category) {
+        return switch (category) {
+            case COMMON -> ScalingConfig.maxHealthMultiplier(tier);
+            case MINI_BOSS -> ScalingConfig.miniBossMaxHealthMultiplier(tier);
+            case BOSS -> ScalingConfig.bossMaxHealthMultiplier(tier);
+            case WORLD_BOSS -> ScalingConfig.worldBossMaxHealthMultiplier(tier);
+        };
     }
 
-    private static double tierDamage(String tier, boolean boss) {
-        return boss ? ScalingConfig.bossAttackDamageMultiplier(tier) : ScalingConfig.attackDamageMultiplier(tier);
+    private static double tierDamage(String tier, Category category) {
+        return switch (category) {
+            case COMMON -> ScalingConfig.attackDamageMultiplier(tier);
+            case MINI_BOSS -> ScalingConfig.miniBossAttackDamageMultiplier(tier);
+            case BOSS -> ScalingConfig.bossAttackDamageMultiplier(tier);
+            case WORLD_BOSS -> ScalingConfig.worldBossAttackDamageMultiplier(tier);
+        };
     }
 
-    private static double tierArmor(String tier, boolean boss) {
-        return boss ? ScalingConfig.bossArmorMultiplier(tier) : ScalingConfig.armorMultiplier(tier);
+    private static double tierArmor(String tier, Category category) {
+        return switch (category) {
+            case COMMON -> ScalingConfig.armorMultiplier(tier);
+            case MINI_BOSS -> ScalingConfig.miniBossArmorMultiplier(tier);
+            case BOSS -> ScalingConfig.bossArmorMultiplier(tier);
+            case WORLD_BOSS -> ScalingConfig.worldBossArmorMultiplier(tier);
+        };
+    }
+
+    private static double armorCap(Category category) {
+        return category == Category.COMMON ? ScalingConfig.mobArmorCap() : ScalingConfig.bossArmorCap();
     }
 
     /** Multiplicador do mod (vanilla vs outros mods vs overrides por mod). Bosses do Apotheosis têm fator próprio. */
@@ -173,16 +196,9 @@ public final class ScalingEngine {
         return data.contains("apoth.boss") || data.contains("apoth.miniboss");
     }
 
-    /**
-     * Multiplicador por jogadores próximos: {@code jogadoresPróximos ^ expoente} (raiz quadrada por padrão).
-     * Aplicado <b>apenas a bosses</b> (mobs comuns não são afetados por jogadores próximos).
-     */
-    private static double playerMultiplier(Mob mob) {
-        if (!ScalingConfig.playerScalingEnabled()) {
-            return 1.0;
-        }
-        if (!mob.getData(ScalingAttachments.IS_BOSS.get())) {
-            return 1.0;
+    private static int nearbyPlayers(Mob mob, Category category) {
+        if (!ScalingConfig.playerScalingEnabled() || category == Category.COMMON) {
+            return 1;
         }
         double radius = ScalingConfig.playerScalingRadius();
         AABB box = mob.getBoundingBox().inflate(radius);
@@ -192,6 +208,27 @@ public final class ScalingEngine {
                 nearby++;
             }
         }
-        return Math.pow(Math.max(1, nearby), ScalingConfig.playerScalingExponent());
+        return Math.max(1, nearby);
+    }
+
+    private static double playerMultiplier(int players, double exponent) {
+        return Math.pow(players, exponent);
+    }
+
+    private static double healthExponent(Category category) {
+        return ScalingConfig.playerHealthExponent(categoryKey(category));
+    }
+
+    private static double damageExponent(Category category) {
+        return ScalingConfig.playerDamageExponent(categoryKey(category));
+    }
+
+    private static String categoryKey(Category category) {
+        return switch (category) {
+            case COMMON -> "common";
+            case MINI_BOSS -> "mini_boss";
+            case BOSS -> "boss";
+            case WORLD_BOSS -> "world_boss";
+        };
     }
 }

@@ -48,12 +48,13 @@ Rodar os testes:
 4. **Persistência** (`attachment.ScalingAttachments`): guarda o tier aplicado e o multiplicador de
    dano em anexos (attachments) serializados e **reaplica de forma idempotente** no join da
    entidade — o scaling sobrevive a save/load, chunk load, teletransporte e troca de dimensão.
-5. **Scaling por jogadores** (`ScalingEngine.playerMultiplier`): multiplicador extra de
-   `jogadoresPróximos ^ expoente` (estilo ScalingMobs), combinado ao tier — vida e dano aumentam
-   conforme mais jogadores lutam próximos ao boss, com **reavaliação dinâmica** (~2s).
-6. **Detecção de boss** (`scaling.EntityClassifier`): considera boss a entidade listada em
-   `general.boss_entities` ou que possui uma instância de `ServerBossEvent` (barra de vida de boss).
-   Mobs sem essa barra e fora da lista seguem as regras de monstros comuns.
+5. **Scaling por jogadores** (`ScalingEngine.playerMultiplier`): vida e dano usam expoentes
+   independentes por categoria (`jogadoresPróximos ^ expoente`), com reavaliação dinâmica (~2s).
+   A armadura não recebe multiplicador de jogadores.
+6. **Categorias de boss** (`scaling.EntityClassifier`): entidades com `ServerBossEvent` entram em
+   **Boss** por padrão. As listas `mini_boss_entities`, `boss_entities` e `world_boss_entities`
+   definem categorias manualmente, com prioridade World Boss > Mini-Boss > Boss.
+   Entidades fora das listas e sem boss bar seguem as regras de monstros comuns.
 
 O mod é **server-side** no scaling (atributos sincronizam automaticamente), e **cliente+servidor** para a
 interface (abaixo).
@@ -75,14 +76,22 @@ O arquivo é gerado em `config/apothboss_scaling-server.toml` (server-side). Des
 
 - `general.enabled`, `scale_common_mobs`, `scale_bosses` — toggles gerais.
 - `general.max_health`, `general.attack_damage`, `general.armor` — ativa/desativa cada atributo.
-- `general.excluded_entities`, `general.boss_entities` — listas por entity id (`modid:entidade`).
+- `general.excluded_entities`, `general.mini_boss_entities`, `general.boss_entities`,
+  `general.world_boss_entities` — listas por entity id (`modid:entidade`).
 - `multipliers.<tier>.max_health` / `.attack_damage` / `.armor` — multiplicadores por tier
   (`haven`, `frontier`, `ascent`, `summit`, `pinnacle`).
-- `player_scaling.enabled`, `radius`, `exponent`, `dynamic` — scaling por jogadores próximos
-  (`multiplicador = jogadoresPróximos ^ expoente`; padrão raio 100 e expoente 0.5 = raiz quadrada).
+- `mini_boss_multipliers.<tier>`, `boss_multipliers.<tier>` e
+  `world_boss_multipliers.<tier>` — curvas de vida, dano e armadura de cada categoria.
+  Armor Toughness permanece sem multiplicador adicional (1.0×).
+- `player_scaling.enabled`, `radius`, `dynamic` e os expoentes de vida/dano por categoria
+  (Mini-Boss 0.20/0.00, Boss 0.40/0.10, World Boss 0.60/0.15).
 - `mod_scaling.minecraft` / `.default` / `.overrides` — fator extra por mod, aplicado sobre o
   multiplicador do tier (`final = tier × mod`). `minecraft` = mobs vanilla (padrão 1.0), `default` =
-  outros mods (padrão 1.5), e `overrides` = lista `"modid:multiplicador"` por mod específico.
+  outros mods (padrão 1.0), e `overrides` = lista `"modid:multiplicador"` por mod específico.
+
+Os botões de preset existentes alteram Common e Boss; Mini-Boss e World Boss têm curvas
+independentes, editáveis e restauráveis na aba Tiers. Configurações de mundos já existentes
+preservam valores personalizados até serem redefinidas na interface ou no TOML.
 
 ## Status
 

@@ -35,9 +35,15 @@ public final class ScalingConfig {
     private static final double[] DEFAULT_HEALTH = { 1.0, 1.08, 1.16, 1.25, 1.35 };
     private static final double[] DEFAULT_DAMAGE = { 1.0, 1.05, 1.1, 1.15, 1.2 };
     private static final double[] DEFAULT_ARMOR = { 1.0, 1.05, 1.1, 1.15, 1.2 };
-    private static final double[] DEFAULT_BOSS_HEALTH = { 1.0, 1.1, 1.2, 1.35, 1.5 };
-    private static final double[] DEFAULT_BOSS_DAMAGE = { 1.0, 1.08, 1.15, 1.25, 1.35 };
-    private static final double[] DEFAULT_BOSS_ARMOR = { 1.0, 1.05, 1.12, 1.2, 1.3 };
+    private static final double[] DEFAULT_MINI_HEALTH = { 1.0, 1.1, 1.2, 1.4, 1.6 };
+    private static final double[] DEFAULT_MINI_DAMAGE = { 1.0, 1.05, 1.1, 1.15, 1.25 };
+    private static final double[] DEFAULT_MINI_ARMOR = { 1.0, 1.0, 1.0, 1.0, 1.0 };
+    private static final double[] DEFAULT_BOSS_HEALTH = { 1.0, 1.2, 1.4, 1.7, 2.2 };
+    private static final double[] DEFAULT_BOSS_DAMAGE = { 1.0, 1.1, 1.2, 1.35, 1.5 };
+    private static final double[] DEFAULT_BOSS_ARMOR = { 1.0, 1.0, 1.0, 1.05, 1.1 };
+    private static final double[] DEFAULT_WORLD_HEALTH = { 1.0, 1.3, 1.6, 2.0, 3.0 };
+    private static final double[] DEFAULT_WORLD_DAMAGE = { 1.0, 1.15, 1.3, 1.5, 1.75 };
+    private static final double[] DEFAULT_WORLD_ARMOR = { 1.0, 1.0, 1.05, 1.1, 1.15 };
 
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
@@ -51,9 +57,12 @@ public final class ScalingConfig {
     private static final ModConfigSpec.BooleanValue DEBUG_LOG;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> EXCLUDED_ENTITIES;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> BOSS_ENTITIES;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> MINI_BOSS_ENTITIES;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> WORLD_BOSS_ENTITIES;
     private static final ModConfigSpec.BooleanValue PLAYER_SCALING_ENABLED;
     private static final ModConfigSpec.DoubleValue PLAYER_SCALING_RADIUS;
-    private static final ModConfigSpec.DoubleValue PLAYER_SCALING_EXPONENT;
+    private static final Map<String, ModConfigSpec.DoubleValue> PLAYER_HEALTH_EXPONENT = new HashMap<>();
+    private static final Map<String, ModConfigSpec.DoubleValue> PLAYER_DAMAGE_EXPONENT = new HashMap<>();
     private static final ModConfigSpec.BooleanValue PLAYER_SCALING_DYNAMIC;
     private static final ModConfigSpec.DoubleValue BOSS_ARMOR_CAP;
     private static final ModConfigSpec.DoubleValue MOB_ARMOR_CAP;
@@ -68,6 +77,12 @@ public final class ScalingConfig {
     private static final Map<String, ModConfigSpec.DoubleValue> BOSS_MAX_HEALTH_MULT = new HashMap<>();
     private static final Map<String, ModConfigSpec.DoubleValue> BOSS_ATTACK_DAMAGE_MULT = new HashMap<>();
     private static final Map<String, ModConfigSpec.DoubleValue> BOSS_ARMOR_MULT = new HashMap<>();
+    private static final Map<String, ModConfigSpec.DoubleValue> MINI_MAX_HEALTH_MULT = new HashMap<>();
+    private static final Map<String, ModConfigSpec.DoubleValue> MINI_ATTACK_DAMAGE_MULT = new HashMap<>();
+    private static final Map<String, ModConfigSpec.DoubleValue> MINI_ARMOR_MULT = new HashMap<>();
+    private static final Map<String, ModConfigSpec.DoubleValue> WORLD_MAX_HEALTH_MULT = new HashMap<>();
+    private static final Map<String, ModConfigSpec.DoubleValue> WORLD_ATTACK_DAMAGE_MULT = new HashMap<>();
+    private static final Map<String, ModConfigSpec.DoubleValue> WORLD_ARMOR_MULT = new HashMap<>();
 
     static {
         BUILDER.push("general");
@@ -84,6 +99,12 @@ public final class ScalingConfig {
         BOSS_ENTITIES = BUILDER
             .comment("Entidades tratadas explicitamente como boss (ex.: \"iceandfire:fire_dragon\"). Formato \"modid:entidade\".")
             .defineListAllowEmpty("boss_entities", List.of(), () -> "", o -> o instanceof String);
+        MINI_BOSS_ENTITIES = BUILDER
+            .comment("Entidades classificadas como mini-boss. Esta lista prevalece sobre boss_entities.")
+            .defineListAllowEmpty("mini_boss_entities", List.of(), () -> "", o -> o instanceof String);
+        WORLD_BOSS_ENTITIES = BUILDER
+            .comment("Entidades classificadas como world boss. Esta lista tem prioridade máxima.")
+            .defineListAllowEmpty("world_boss_entities", List.of(), () -> "", o -> o instanceof String);
         BUILDER.pop();
 
         BUILDER.push("player_scaling");
@@ -93,9 +114,18 @@ public final class ScalingConfig {
         PLAYER_SCALING_RADIUS = BUILDER
             .comment("Raio (blocos) para contar jogadores próximos.")
             .defineInRange("radius", 100.0, 1.0, 512.0);
-        PLAYER_SCALING_EXPONENT = BUILDER
-            .comment("Expoente da fórmula: multiplicador = jogadoresPróximos ^ expoente (0.5 = raiz quadrada, como o ScalingMobs).")
-            .defineInRange("exponent", 0.5, 0.0, 4.0);
+        String[] categories = { "mini_boss", "boss", "world_boss" };
+        double[] healthExponents = { 0.20, 0.40, 0.60 };
+        double[] damageExponents = { 0.0, 0.10, 0.15 };
+        for (int i = 0; i < categories.length; i++) {
+            String category = categories[i];
+            PLAYER_HEALTH_EXPONENT.put(category, BUILDER
+                .comment("Expoente de vida para " + category + " (jogadores próximos ^ expoente).")
+                .defineInRange(category + "_health_exponent", healthExponents[i], 0.0, 4.0));
+            PLAYER_DAMAGE_EXPONENT.put(category, BUILDER
+                .comment("Expoente de dano para " + category + " (jogadores próximos ^ expoente).")
+                .defineInRange(category + "_damage_exponent", damageExponents[i], 0.0, 4.0));
+        }
         PLAYER_SCALING_DYNAMIC = BUILDER
             .comment("Reavalia dinamicamente conforme jogadores se aproximam/afastam.")
             .define("dynamic", true);
@@ -116,7 +146,7 @@ public final class ScalingConfig {
             .defineInRange("minecraft", 1.0, 0.0, 100.0);
         MOD_MULT_DEFAULT = BUILDER
             .comment("Multiplicador extra para mobs de outros mods (fallback) aplicado sobre o multiplicador do tier.")
-            .defineInRange("default", 1.2, 0.0, 100.0);
+            .defineInRange("default", 1.0, 0.0, 100.0);
         MOD_MULT_APOTHEOSIS = BUILDER
             .comment("Multiplicador extra para bosses do Apotheosis (Invaders/Elites), aplicado sobre o multiplicador do tier.")
             .defineInRange("apotheosis", 0.7, 0.0, 100.0);
@@ -159,7 +189,30 @@ public final class ScalingConfig {
         }
         BUILDER.pop();
 
+        registerCategoryMultipliers("mini_boss_multipliers", MINI_MAX_HEALTH_MULT,
+            MINI_ATTACK_DAMAGE_MULT, MINI_ARMOR_MULT,
+            DEFAULT_MINI_HEALTH, DEFAULT_MINI_DAMAGE, DEFAULT_MINI_ARMOR);
+        registerCategoryMultipliers("world_boss_multipliers", WORLD_MAX_HEALTH_MULT,
+            WORLD_ATTACK_DAMAGE_MULT, WORLD_ARMOR_MULT,
+            DEFAULT_WORLD_HEALTH, DEFAULT_WORLD_DAMAGE, DEFAULT_WORLD_ARMOR);
+
         SPEC = BUILDER.build();
+    }
+
+    private static void registerCategoryMultipliers(String section,
+        Map<String, ModConfigSpec.DoubleValue> health, Map<String, ModConfigSpec.DoubleValue> damage,
+        Map<String, ModConfigSpec.DoubleValue> armor, double[] healthDefaults,
+        double[] damageDefaults, double[] armorDefaults) {
+        BUILDER.push(section);
+        for (int i = 0; i < TIERS.length; i++) {
+            String tier = TIERS[i];
+            BUILDER.push(tier);
+            health.put(tier, BUILDER.defineInRange("max_health", healthDefaults[i], 0.0, 1000.0));
+            damage.put(tier, BUILDER.defineInRange("attack_damage", damageDefaults[i], 0.0, 1000.0));
+            armor.put(tier, BUILDER.defineInRange("armor", armorDefaults[i], 0.0, 1000.0));
+            BUILDER.pop();
+        }
+        BUILDER.pop();
     }
 
     private ScalingConfig() {}
@@ -206,6 +259,14 @@ public final class ScalingConfig {
         return List.copyOf(BOSS_ENTITIES.get());
     }
 
+    public static List<String> miniBossEntities() {
+        return List.copyOf(MINI_BOSS_ENTITIES.get());
+    }
+
+    public static List<String> worldBossEntities() {
+        return List.copyOf(WORLD_BOSS_ENTITIES.get());
+    }
+
     public static boolean playerScalingEnabled() {
         return PLAYER_SCALING_ENABLED.get();
     }
@@ -214,8 +275,14 @@ public final class ScalingConfig {
         return PLAYER_SCALING_RADIUS.get();
     }
 
-    public static double playerScalingExponent() {
-        return PLAYER_SCALING_EXPONENT.get();
+    public static double playerHealthExponent(String category) {
+        ModConfigSpec.DoubleValue value = PLAYER_HEALTH_EXPONENT.get(category);
+        return value == null ? 0.0 : value.get();
+    }
+
+    public static double playerDamageExponent(String category) {
+        ModConfigSpec.DoubleValue value = PLAYER_DAMAGE_EXPONENT.get(category);
+        return value == null ? 0.0 : value.get();
     }
 
     public static boolean playerScalingDynamic() {
@@ -296,6 +363,35 @@ public final class ScalingConfig {
         return v == null ? 1.0 : v.get();
     }
 
+    public static double miniBossMaxHealthMultiplier(String tier) {
+        return multiplier(MINI_MAX_HEALTH_MULT, tier);
+    }
+
+    public static double miniBossAttackDamageMultiplier(String tier) {
+        return multiplier(MINI_ATTACK_DAMAGE_MULT, tier);
+    }
+
+    public static double miniBossArmorMultiplier(String tier) {
+        return multiplier(MINI_ARMOR_MULT, tier);
+    }
+
+    public static double worldBossMaxHealthMultiplier(String tier) {
+        return multiplier(WORLD_MAX_HEALTH_MULT, tier);
+    }
+
+    public static double worldBossAttackDamageMultiplier(String tier) {
+        return multiplier(WORLD_ATTACK_DAMAGE_MULT, tier);
+    }
+
+    public static double worldBossArmorMultiplier(String tier) {
+        return multiplier(WORLD_ARMOR_MULT, tier);
+    }
+
+    private static double multiplier(Map<String, ModConfigSpec.DoubleValue> values, String tier) {
+        ModConfigSpec.DoubleValue value = values.get(tier);
+        return value == null ? 1.0 : value.get();
+    }
+
     public static void debug(String msg, Object... args) {
         if (DEBUG_LOG.get()) {
             ApotheosisBossScaling.LOGGER.debug("[ApothBossScaling] " + msg, args);
@@ -319,9 +415,10 @@ public final class ScalingConfig {
                 case "debug_log" -> DEBUG_LOG.set(Boolean.parseBoolean(value));
                 case "excluded_entities" -> EXCLUDED_ENTITIES.set(parseList(value));
                 case "boss_entities" -> BOSS_ENTITIES.set(parseList(value));
+                case "mini_boss_entities" -> MINI_BOSS_ENTITIES.set(parseList(value));
+                case "world_boss_entities" -> WORLD_BOSS_ENTITIES.set(parseList(value));
                 case "player_scaling.enabled" -> PLAYER_SCALING_ENABLED.set(Boolean.parseBoolean(value));
                 case "player_scaling.radius" -> PLAYER_SCALING_RADIUS.set(clamp(Double.parseDouble(value), 1.0, 512.0));
-                case "player_scaling.exponent" -> PLAYER_SCALING_EXPONENT.set(clamp(Double.parseDouble(value), 0.0, 4.0));
                 case "player_scaling.dynamic" -> PLAYER_SCALING_DYNAMIC.set(Boolean.parseBoolean(value));
                 case "boss_armor_cap" -> BOSS_ARMOR_CAP.set(clamp(Double.parseDouble(value), 0.0, 100.0));
                 case "mob_armor_cap" -> MOB_ARMOR_CAP.set(clamp(Double.parseDouble(value), 0.0, 100.0));
@@ -345,6 +442,12 @@ public final class ScalingConfig {
                         BOSS_ARMOR_MULT.get(tier).set(DEFAULT_BOSS_ARMOR[i]);
                     }
                 }
+                case "reset_mini_boss_tiers" -> resetCategory(MINI_MAX_HEALTH_MULT,
+                    MINI_ATTACK_DAMAGE_MULT, MINI_ARMOR_MULT,
+                    DEFAULT_MINI_HEALTH, DEFAULT_MINI_DAMAGE, DEFAULT_MINI_ARMOR);
+                case "reset_world_boss_tiers" -> resetCategory(WORLD_MAX_HEALTH_MULT,
+                    WORLD_ATTACK_DAMAGE_MULT, WORLD_ARMOR_MULT,
+                    DEFAULT_WORLD_HEALTH, DEFAULT_WORLD_DAMAGE, DEFAULT_WORLD_ARMOR);
                 case "preset" -> {
                     Presets.Preset preset = Presets.byId(value);
                     if (preset == null) {
@@ -361,7 +464,30 @@ public final class ScalingConfig {
                     }
                 }
                 default -> {
-                    if (field.startsWith("max_health.")) {
+                    if (field.startsWith("player_scaling.")) {
+                        String key = field.substring("player_scaling.".length());
+                        Map<String, ModConfigSpec.DoubleValue> values = key.endsWith("_health_exponent")
+                            ? PLAYER_HEALTH_EXPONENT : PLAYER_DAMAGE_EXPONENT;
+                        String suffix = key.endsWith("_health_exponent") ? "_health_exponent" : "_damage_exponent";
+                        if (!key.endsWith(suffix)) {
+                            return false;
+                        }
+                        ModConfigSpec.DoubleValue v = values.get(key.substring(0, key.length() - suffix.length()));
+                        if (v == null) {
+                            return false;
+                        }
+                        v.set(clamp(Double.parseDouble(value), 0.0, 4.0));
+                    } else if (field.startsWith("mini_boss_")) {
+                        if (!updateCategoryMultiplier(field.substring("mini_boss_".length()), value,
+                            MINI_MAX_HEALTH_MULT, MINI_ATTACK_DAMAGE_MULT, MINI_ARMOR_MULT)) {
+                            return false;
+                        }
+                    } else if (field.startsWith("world_boss_")) {
+                        if (!updateCategoryMultiplier(field.substring("world_boss_".length()), value,
+                            WORLD_MAX_HEALTH_MULT, WORLD_ATTACK_DAMAGE_MULT, WORLD_ARMOR_MULT)) {
+                            return false;
+                        }
+                    } else if (field.startsWith("max_health.")) {
                         String tier = field.substring("max_health.".length());
                         ModConfigSpec.DoubleValue v = MAX_HEALTH_MULT.get(tier);
                         if (v == null) {
@@ -417,18 +543,57 @@ public final class ScalingConfig {
         }
     }
 
+    private static void resetCategory(Map<String, ModConfigSpec.DoubleValue> health,
+        Map<String, ModConfigSpec.DoubleValue> damage, Map<String, ModConfigSpec.DoubleValue> armor,
+        double[] healthDefaults, double[] damageDefaults, double[] armorDefaults) {
+        for (int i = 0; i < TIERS.length; i++) {
+            String tier = TIERS[i];
+            health.get(tier).set(healthDefaults[i]);
+            damage.get(tier).set(damageDefaults[i]);
+            armor.get(tier).set(armorDefaults[i]);
+        }
+    }
+
+    private static boolean updateCategoryMultiplier(String field, String value,
+        Map<String, ModConfigSpec.DoubleValue> health,
+        Map<String, ModConfigSpec.DoubleValue> damage,
+        Map<String, ModConfigSpec.DoubleValue> armor) {
+        String[] parts = field.split("\\.", 2);
+        if (parts.length != 2) {
+            return false;
+        }
+        Map<String, ModConfigSpec.DoubleValue> values = switch (parts[0]) {
+            case "max_health" -> health;
+            case "attack_damage" -> damage;
+            case "armor" -> armor;
+            default -> null;
+        };
+        if (values == null || !values.containsKey(parts[1])) {
+            return false;
+        }
+        values.get(parts[1]).set(clamp(Double.parseDouble(value), 0.0, 1000.0));
+        return true;
+    }
+
     /** Constrói o snapshot enviado ao cliente (config + tier do jogador + entidades escaladas próximas). */
     public static ConfigSnapshotPayload buildSnapshot(ServerPlayer player) {
         String tier = TierResolver.tierName(player);
         return new ConfigSnapshotPayload(
             isEnabled(), scaleCommonMobs(), scaleBosses(), scaleMaxHealth(), scaleAttackDamage(), scaleArmor(), debugLog(),
             bossArmorCap(), mobArmorCap(),
-            playerScalingEnabled(), playerScalingRadius(), playerScalingExponent(), playerScalingDynamic(),
+            playerScalingEnabled(), playerScalingRadius(), playerScalingDynamic(),
+            playerHealthExponent("mini_boss"), playerDamageExponent("mini_boss"),
+            playerHealthExponent("boss"), playerDamageExponent("boss"),
+            playerHealthExponent("world_boss"), playerDamageExponent("world_boss"),
             modMultMinecraft(), modMultDefault(), modMultApotheosis(), String.join(",", modMultOverrides()),
             String.join(",", excludedEntities()),
             String.join(",", bossEntities()),
+            String.join(",", miniBossEntities()), String.join(",", worldBossEntities()),
             maxHealthMultiplierList(), attackDamageMultiplierList(), armorMultiplierList(),
             bossMaxHealthMultiplierList(), bossAttackDamageMultiplierList(), bossArmorMultiplierList(),
+            categoryMultiplierList(MINI_MAX_HEALTH_MULT), categoryMultiplierList(MINI_ATTACK_DAMAGE_MULT),
+            categoryMultiplierList(MINI_ARMOR_MULT), categoryMultiplierList(WORLD_MAX_HEALTH_MULT),
+            categoryMultiplierList(WORLD_ATTACK_DAMAGE_MULT), categoryMultiplierList(WORLD_ARMOR_MULT),
             tier,
             nearbyScaled(player),
             modNamespaces());
@@ -482,13 +647,34 @@ public final class ScalingConfig {
         return list;
     }
 
+    private static List<Double> categoryMultiplierList(Map<String, ModConfigSpec.DoubleValue> values) {
+        List<Double> list = new ArrayList<>(TIERS.length);
+        for (String tier : TIERS) {
+            list.add(multiplier(values, tier));
+        }
+        return list;
+    }
+
     private static List<ConfigSnapshotPayload.EntityInfo> nearbyScaled(ServerPlayer player) {
         List<ConfigSnapshotPayload.EntityInfo> list = new ArrayList<>();
         AABB box = player.getBoundingBox().inflate(64.0);
         for (Mob mob : player.serverLevel().getEntitiesOfClass(Mob.class, box, m -> !m.getData(ScalingAttachments.SCALED_TIER.get()).isEmpty())) {
             String tier = mob.getData(ScalingAttachments.SCALED_TIER.get());
+            EntityClassifier.Category category = EntityClassifier.category(mob);
+            double health = switch (category) {
+                case COMMON -> maxHealthMultiplier(tier);
+                case MINI_BOSS -> miniBossMaxHealthMultiplier(tier);
+                case BOSS -> bossMaxHealthMultiplier(tier);
+                case WORLD_BOSS -> worldBossMaxHealthMultiplier(tier);
+            };
+            double damage = switch (category) {
+                case COMMON -> attackDamageMultiplier(tier);
+                case MINI_BOSS -> miniBossAttackDamageMultiplier(tier);
+                case BOSS -> bossAttackDamageMultiplier(tier);
+                case WORLD_BOSS -> worldBossAttackDamageMultiplier(tier);
+            };
             list.add(new ConfigSnapshotPayload.EntityInfo(
-                EntityClassifier.entityId(mob), tier, maxHealthMultiplier(tier), attackDamageMultiplier(tier)));
+                EntityClassifier.entityId(mob), tier, health, damage));
             if (list.size() >= 64) {
                 break;
             }
