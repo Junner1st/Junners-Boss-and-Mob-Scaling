@@ -1,4 +1,4 @@
-# Apotheosis Boss Scaling
+# Junner's Boss and Mob Scaling
 
 Mod complementar para **Minecraft 1.21.1 (NeoForge)** que integra o sistema de **World Tier do
 Apotheosis** aos bosses e monstros de outros mods.
@@ -19,7 +19,7 @@ externos ficarem fracos no tier final (Pinnacle). Este mod preenche essa lacuna 
 ./gradlew build
 ```
 
-O jar gerado fica em `build/libs/apothboss_scaling-<versão>.jar`.
+O jar gerado fica em `build/libs/junners_boss_and_mob_scaling-<versão>.jar`.
 
 > Na primeira execução o Gradle baixa o NeoForge, o Minecraft e o Apotheosis (pode demorar).
 > Use `./gradlew --refresh-dependencies` se faltar alguma dependência.
@@ -77,7 +77,10 @@ interface (abaixo).
 
 ## Configuração
 
-O arquivo é gerado em `config/apothboss_scaling-server.toml` (server-side). Destaques:
+O arquivo é gerado em `<server dir>/config/junners_boss_and_mob_scaling.toml`.
+Se `config/apothboss_scaling-server.toml` existir, seus valores são copiados para o novo nome na primeira execução.
+O ID interno do mod e o comando `/apothboss_scaling` permanecem iguais para preservar a compatibilidade com saves existentes.
+Destaques:
 
 - `general.enabled`, `scale_common_mobs`, `scale_bosses` — toggles gerais.
 - `general.max_health`, `general.attack_damage`, `general.armor` — ativa/desativa cada atributo.

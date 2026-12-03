@@ -23,7 +23,7 @@ repositories {
 }
 
 base {
-    archivesName = mod_id
+    archivesName = mod_archive_name
 }
 
 // Mojang distribui Java 21 no 1.21.1, então o mod deve compilar para Java 21.

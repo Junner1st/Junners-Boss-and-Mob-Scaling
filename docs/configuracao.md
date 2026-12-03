@@ -1,10 +1,11 @@
-# Configuração do Apotheosis Boss Scaling
+# Configuração do Junner's Boss and Mob Scaling
 
 Guia detalhado de cada campo de configuração.
 
 ## Onde fica
 
-- **Arquivo**: `config/apothboss_scaling-server.toml` (gerado automaticamente na primeira execução).
+- **Arquivo**: `<server dir>/config/junners_boss_and_mob_scaling.toml` (gerado automaticamente na primeira execução).
+- Se houver `config/apothboss_scaling-server.toml`, ele é copiado automaticamente quando o novo arquivo ainda não existir.
 - **Interface**: tecla **Ctrl+S** (configurável) ou comando `/apothboss_scaling`, com permissão de operador.
 - Para **regenerar** com os padrões, apague o arquivo e reinicie o jogo.
 
