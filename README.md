@@ -84,7 +84,9 @@ O arquivo é gerado em `config/apothboss_scaling-server.toml` (server-side). Des
   `world_boss_multipliers.<tier>` — curvas de vida, dano e armadura de cada categoria.
   Armor Toughness permanece sem multiplicador adicional (1.0×).
 - `player_scaling.enabled`, `radius`, `dynamic` e os expoentes de vida/dano por categoria
-  (Mini-Boss 0.20/0.00, Boss 0.40/0.10, World Boss 0.60/0.15).
+  (Mini-Boss 0.10/0.00, Boss 0.20/0.00, World Boss 0.30/0.05).
+  Ao carregar um mundo, os seis expoentes antigos são atualizados apenas quando ainda correspondem
+  exatamente aos padrões anteriores; valores personalizados são preservados.
 - `mod_scaling.minecraft` / `.default` / `.overrides` — fator extra por mod, aplicado sobre o
   multiplicador do tier (`final = tier × mod`). `minecraft` = mobs vanilla (padrão 1.0), `default` =
   outros mods (padrão 1.0), e `overrides` = lista `"modid:multiplicador"` por mod específico.

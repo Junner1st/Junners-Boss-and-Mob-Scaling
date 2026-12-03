@@ -195,9 +195,9 @@ public final class ScalingOverviewScreen extends Screen {
         y += 24;
         radiusBox = addEditBox(X_BOX1, y, BOX_W, snapshot == null ? "100.0" : trim(snapshot.playerScalingRadius()));
         y += 28;
-        double[] health = snapshot == null ? new double[] { 0.20, 0.40, 0.60 }
+        double[] health = snapshot == null ? new double[] { 0.10, 0.20, 0.30 }
             : new double[] { snapshot.miniHealthExponent(), snapshot.bossHealthExponent(), snapshot.worldHealthExponent() };
-        double[] damage = snapshot == null ? new double[] { 0.0, 0.10, 0.15 }
+        double[] damage = snapshot == null ? new double[] { 0.0, 0.0, 0.05 }
             : new double[] { snapshot.miniDamageExponent(), snapshot.bossDamageExponent(), snapshot.worldDamageExponent() };
         for (int i = 0; i < 3; i++) {
             int rowY = y + i * 22;

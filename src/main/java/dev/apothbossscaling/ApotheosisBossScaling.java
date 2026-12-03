@@ -7,6 +7,7 @@ import dev.apothbossscaling.event.ScalingEventHandler;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
@@ -25,6 +26,7 @@ public final class ApotheosisBossScaling {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public ApotheosisBossScaling(IEventBus modEventBus, ModContainer modContainer) {
+        modEventBus.addListener((ModConfigEvent.Loading event) -> ScalingConfig.migratePlayerScalingDefaults(event));
         ScalingConfig.register(modContainer);
         ScalingAttachments.register(modEventBus);
         NeoForge.EVENT_BUS.register(new ScalingEventHandler());

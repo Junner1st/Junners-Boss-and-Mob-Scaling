@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -115,8 +116,8 @@ public final class ScalingConfig {
             .comment("Raio (blocos) para contar jogadores próximos.")
             .defineInRange("radius", 100.0, 1.0, 512.0);
         String[] categories = { "mini_boss", "boss", "world_boss" };
-        double[] healthExponents = { 0.20, 0.40, 0.60 };
-        double[] damageExponents = { 0.0, 0.10, 0.15 };
+        double[] healthExponents = { 0.10, 0.20, 0.30 };
+        double[] damageExponents = { 0.0, 0.0, 0.05 };
         for (int i = 0; i < categories.length; i++) {
             String category = categories[i];
             PLAYER_HEALTH_EXPONENT.put(category, BUILDER
@@ -219,6 +220,29 @@ public final class ScalingConfig {
 
     public static void register(ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, SPEC);
+    }
+
+    /** Update only an untouched set of old defaults when an existing world loads its server config. */
+    public static void migratePlayerScalingDefaults(ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() != SPEC || event.getConfig().getType() != ModConfig.Type.SERVER) {
+            return;
+        }
+        String[] categories = { "mini_boss", "boss", "world_boss" };
+        double[] oldHealth = { 0.20, 0.40, 0.60 };
+        double[] oldDamage = { 0.0, 0.10, 0.15 };
+        double[] newHealth = { 0.10, 0.20, 0.30 };
+        double[] newDamage = { 0.0, 0.0, 0.05 };
+        for (int i = 0; i < categories.length; i++) {
+            if (Double.compare(PLAYER_HEALTH_EXPONENT.get(categories[i]).get(), oldHealth[i]) != 0
+                || Double.compare(PLAYER_DAMAGE_EXPONENT.get(categories[i]).get(), oldDamage[i]) != 0) {
+                return;
+            }
+        }
+        for (int i = 0; i < categories.length; i++) {
+            PLAYER_HEALTH_EXPONENT.get(categories[i]).set(newHealth[i]);
+            PLAYER_DAMAGE_EXPONENT.get(categories[i]).set(newDamage[i]);
+        }
+        SPEC.save();
     }
 
     // ---- getters ----
