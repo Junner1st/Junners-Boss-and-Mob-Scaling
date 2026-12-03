@@ -20,8 +20,7 @@ public final class Network {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        // ".optional()" torna o client opcional: conexões que não têm estes payloads NÃO são negadas,
-        // e os packets são descartados graciosamente em clientes sem o mod.
+        // ".optional()" permite que clientes sem o mod entrem; o envio deve verificar o canal negociado.
         PayloadRegistrar registrar = event.registrar("1").optional();
         registrar.playToClient(ConfigSnapshotPayload.TYPE, ConfigSnapshotPayload.STREAM_CODEC, ConfigSnapshotPayload::handle);
         registrar.playToServer(ConfigUpdatePayload.TYPE, ConfigUpdatePayload.STREAM_CODEC, ConfigUpdatePayload::handle);
@@ -29,6 +28,9 @@ public final class Network {
     }
 
     public static void sendSnapshot(ServerPlayer player) {
+        if (!player.connection.hasChannel(ConfigSnapshotPayload.TYPE)) {
+            return;
+        }
         PacketDistributor.sendToPlayer(player, ScalingConfig.buildSnapshot(player));
     }
 
