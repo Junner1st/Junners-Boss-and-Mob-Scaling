@@ -34,6 +34,10 @@ public final class ScalingEngine {
 
         String stored = mob.getData(ScalingAttachments.SCALED_TIER.get());
         if (!stored.isEmpty()) {
+            if (!EntityClassifier.shouldScale(mob)) {
+                clearScaling(mob);
+                return;
+            }
             reapply(mob, stored);
             return;
         }
@@ -104,6 +108,10 @@ public final class ScalingEngine {
         if (tier.isEmpty()) {
             return;
         }
+        if (!EntityClassifier.shouldScale(mob)) {
+            clearScaling(mob);
+            return;
+        }
 
         Category category = EntityClassifier.category(mob);
         mob.setData(ScalingAttachments.IS_BOSS.get(), category != Category.COMMON);
@@ -133,9 +141,9 @@ public final class ScalingEngine {
         }
     }
 
-    /** Tick global do servidor para reavaliação dinâmica (chamado a cada ~2s). */
+    /** Tick global para limpar exclusões e, quando ativada, reavaliar a escala por jogadores. */
     public static void onServerTick(MinecraftServer server) {
-        if (!ScalingConfig.playerScalingEnabled() || !ScalingConfig.playerScalingDynamic()) {
+        if (!ScalingConfig.isEnabled()) {
             return;
         }
         if (server.getTickCount() % 40 != 0) {
@@ -144,11 +152,27 @@ public final class ScalingEngine {
 
         for (ServerLevel level : server.getAllLevels()) {
             for (Entity e : level.getAllEntities()) {
-                if (e instanceof Mob mob && mob.hasData(ScalingAttachments.SCALED_TIER.get())) {
-                    recomputePlayerScaling(mob);
+                if (e instanceof Mob mob && !mob.getData(ScalingAttachments.SCALED_TIER.get()).isEmpty()) {
+                    if (!EntityClassifier.shouldScale(mob)) {
+                        clearScaling(mob);
+                    } else if (ScalingConfig.playerScalingEnabled() && ScalingConfig.playerScalingDynamic()) {
+                        recomputePlayerScaling(mob);
+                    }
                 }
             }
         }
+    }
+
+    private static void clearScaling(Mob mob) {
+        float healthPct = mob.getHealth() / mob.getMaxHealth();
+        AttributeScaler.applyMaxHealth(mob, 1.0);
+        AttributeScaler.applyArmor(mob, 1.0, Double.MAX_VALUE);
+        if (mob.isAlive()) {
+            mob.setHealth(Math.max(1.0F, healthPct * mob.getMaxHealth()));
+        }
+        mob.removeData(ScalingAttachments.SCALED_TIER.get());
+        mob.removeData(ScalingAttachments.DAMAGE_MULTIPLIER.get());
+        mob.removeData(ScalingAttachments.IS_BOSS.get());
     }
 
     private static double tierHealth(String tier, Category category) {
@@ -182,18 +206,9 @@ public final class ScalingEngine {
         return category == Category.COMMON ? ScalingConfig.mobArmorCap() : ScalingConfig.bossArmorCap();
     }
 
-    /** Multiplicador do mod (vanilla vs outros mods vs overrides por mod). Bosses do Apotheosis têm fator próprio. */
+    /** Multiplicador do mod (vanilla vs outros mods vs overrides por mod). */
     private static double modMultiplier(Mob mob) {
-        if (isApotheosisBoss(mob)) {
-            return ScalingConfig.modMultApotheosis();
-        }
         return ScalingConfig.modMultiplier(EntityClassifier.entityId(mob));
-    }
-
-    /** Detecta bosses do Apotheosis (Invaders/Elites) pelas tags persistentes. */
-    private static boolean isApotheosisBoss(Mob mob) {
-        net.minecraft.nbt.CompoundTag data = mob.getPersistentData();
-        return data.contains("apoth.boss") || data.contains("apoth.miniboss");
     }
 
     private static int nearbyPlayers(Mob mob, Category category) {

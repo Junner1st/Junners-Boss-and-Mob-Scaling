@@ -55,6 +55,11 @@ Rodar os testes:
    **Boss** por padrão. As listas `mini_boss_entities`, `boss_entities` e `world_boss_entities`
    definem categorias manualmente, com prioridade World Boss > Mini-Boss > Boss.
    Entidades fora das listas e sem boss bar seguem as regras de monstros comuns.
+7. **Ice and Fire CE** (opcional): dragões selvagens Stage 3/4/5 são Mini-Boss/Boss/World Boss;
+   Hydra e Sea Serpent antigo são Boss; Gorgon, Cyclops, Sea Serpent comum, Death Worm gigante
+   e Dread Lich são Mini-Boss. Outros mobs de combate usam Common. Criaturas domesticadas,
+   dragões jovens e criaturas não combatentes ficam excluídos. Invaders e Elites do Apotheosis
+   também ficam excluídos. A integração usa os IDs `iceandfire:*`, sem dependência do mod.
 
 O mod é **server-side** no scaling (atributos sincronizam automaticamente), e **cliente+servidor** para a
 interface (abaixo).

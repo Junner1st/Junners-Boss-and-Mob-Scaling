@@ -4,6 +4,7 @@ import dev.apothbossscaling.attachment.ScalingAttachments;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -20,7 +21,7 @@ public final class DamageScaler {
 
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity attacker = resolveAttacker(event.getSource());
-        if (attacker == null) {
+        if (attacker == null || attacker instanceof Mob mob && !EntityClassifier.shouldScale(mob)) {
             return;
         }
         float multiplier = attacker.getData(ScalingAttachments.DAMAGE_MULTIPLIER.get());

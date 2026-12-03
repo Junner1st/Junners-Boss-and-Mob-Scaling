@@ -56,7 +56,6 @@ public final class ScalingOverviewScreen extends Screen {
     private final EditBox[] damageExponentBoxes = new EditBox[3];
     private EditBox minecraftMultBox;
     private EditBox defaultMultBox;
-    private EditBox apotheosisMultBox;
     private EditBox selectedModMultBox;
 
     public ScalingOverviewScreen() {
@@ -211,7 +210,6 @@ public final class ScalingOverviewScreen extends Screen {
         int y = 56;
         minecraftMultBox = addEditBox(X_BOX1, y, BOX_W, snapshot == null ? "1.0" : trim(snapshot.modMultMinecraft()));
         defaultMultBox = addEditBox(X_BOX2, y, BOX_W, snapshot == null ? "1.0" : trim(snapshot.modMultDefault()));
-        apotheosisMultBox = addEditBox(X_BOX3, y, BOX_W, snapshot == null ? "0.7" : trim(snapshot.modMultApotheosis()));
         addApplyButton(y + 26, this::applyFactors);
 
         yModsList = y + 60;
@@ -351,7 +349,6 @@ public final class ScalingOverviewScreen extends Screen {
         }
         send("mod_scaling.minecraft", minecraftMultBox.getValue());
         send("mod_scaling.default", defaultMultBox.getValue());
-        send("mod_scaling.apotheosis", apotheosisMultBox.getValue());
     }
 
     private void addToggle(String field, String label, int x, int y, int width) {
@@ -458,7 +455,6 @@ public final class ScalingOverviewScreen extends Screen {
             case 4 -> {
                 g.drawString(this.font, "vanilla", X_BOX1, minecraftMultBox.getY() - 12, LABEL_COLOR);
                 g.drawString(this.font, "others", X_BOX2, minecraftMultBox.getY() - 12, LABEL_COLOR);
-                g.drawString(this.font, "apoth", X_BOX3, minecraftMultBox.getY() - 12, LABEL_COLOR);
                 int modCount = snapshot == null ? 0 : snapshot.modNamespaces().size();
                 g.drawString(this.font, "Mods (" + modCount + ", role p/ navegar):", 10, yModsList - 12, HEADER_COLOR);
                 if (selectedMod != null) {

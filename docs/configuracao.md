@@ -95,11 +95,10 @@ O fator `mod` é multiplicado sobre o fator `tier`. A origem é o **namespace** 
 | Campo | Tipo | Padrão | Descrição |
 |---|---|---|---|
 | `minecraft` | double | `1.0` | Fator para mobs **vanilla** (`minecraft:*`). Ex.: tier 2× no Pinnacle → 2× final. |
-| `default` | double | `1.2` | Fator para mobs de **outros mods** (qualquer namespace não listado em `overrides`). Ex.: tier 1.35× → ~1.62× final. |
-| `apotheosis` | double | `0.7` | Fator **exclusivo** para bosses do Apotheosis (Invaders/Elites, detectados pelas tags internas). Ex.: tier 2× → 1.4× final. |
+| `default` | double | `1.0` | Fator para mobs de **outros mods** (qualquer namespace não listado em `overrides`). |
 | `overrides` | lista | `[]` | Fator por **mod específico**, formato `"modid:multiplicador"`. Ex.: `["iceandfire:1.7", "twilightforest:1.4"]`. |
 
-> Prioridade: se a entidade é boss do Apotheosis → `apotheosis`. Senão, se o namespace está em `overrides` → valor do override. Senão, se é `minecraft` → `minecraft`. Senão → `default`.
+> Invaders e Elites do Apotheosis ficam excluídos. Para os demais mobs, `overrides` prevalece sobre `minecraft` e `default`.
 
 > Para achar o namespace exato de cada mod, use a aba **"Mods"** da interface (lista todos os mods que registram mobs).
 
@@ -172,8 +171,7 @@ mob_armor_cap = 10.0
 
 [mod_scaling]
 minecraft = 1.0
-default = 1.2
-apotheosis = 0.7
+default = 1.0
 overrides = []
 
 [multipliers.haven]
@@ -232,5 +230,6 @@ armor = 1.3
 ## Observações
 
 - **Armadura** é multiplicativa sobre a armadura existente. Como o Apotheosis já adiciona armadura flat aos monstros por tier, a conta compõe: `(base + flat do Apotheosis) × nosso multiplicador`, limitada pelo `armor_cap`.
-- **Bosses do Apotheosis** são mobs vanilla transformados (não têm namespace próprio), identificados pelas tags internas `apoth.boss`/`apoth.miniboss`. Por isso têm o fator `apotheosis` separado.
+- **Invaders e Elites do Apotheosis** são excluídos pelas tags `apoth.boss`/`apoth.miniboss`.
+- **Ice and Fire CE** é opcional; as regras por estágio, tamanho e domesticação só atuam sobre entidades `iceandfire:*`.
 - O mod é **server-side** no scaling; a interface é **client opcional** (quem tem o mod no cliente vê/edita; sem o mod no cliente, só a tela fica indisponível).

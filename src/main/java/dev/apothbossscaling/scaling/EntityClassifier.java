@@ -59,6 +59,12 @@ public final class EntityClassifier {
         if (ScalingConfig.bossEntities().contains(id)) {
             return Category.BOSS;
         }
+        if (IceAndFireClassification.isIceAndFire(id)) {
+            Category iceAndFireCategory = IceAndFireClassification.category(mob, id);
+            if (iceAndFireCategory != Category.COMMON) {
+                return iceAndFireCategory;
+            }
+        }
         for (Field field : BOSS_BAR_FIELDS.get(mob.getClass())) {
             try {
                 if (field.get(mob) instanceof ServerBossEvent) {
@@ -75,13 +81,24 @@ public final class EntityClassifier {
      * Decide se a entidade deve ser escalada, respeitando exclusões e os toggles boss/mob comum.
      */
     public static boolean shouldScale(Mob mob) {
-        if (ScalingConfig.excludedEntities().contains(entityId(mob))) {
+        String id = entityId(mob);
+        if (ScalingConfig.excludedEntities().contains(id)
+            || isApotheosisInvaderOrElite(mob)
+            || IceAndFireClassification.excluded(mob, id)) {
             return false;
         }
-        if (isBoss(mob)) {
+        if (category(mob) != Category.COMMON) {
             return ScalingConfig.scaleBosses();
         }
+        if (IceAndFireClassification.isIceAndFire(id)) {
+            return IceAndFireClassification.commonCombat(mob, id) && ScalingConfig.scaleCommonMobs();
+        }
         return mob instanceof Monster && ScalingConfig.scaleCommonMobs();
+    }
+
+    public static boolean isApotheosisInvaderOrElite(Mob mob) {
+        var data = mob.getPersistentData();
+        return data.contains("apoth.boss") || data.contains("apoth.miniboss");
     }
 
     public static String entityId(Mob mob) {

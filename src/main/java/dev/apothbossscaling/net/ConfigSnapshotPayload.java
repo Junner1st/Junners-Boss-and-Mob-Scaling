@@ -36,7 +36,6 @@ public record ConfigSnapshotPayload(
     double worldDamageExponent,
     double modMultMinecraft,
     double modMultDefault,
-    double modMultApotheosis,
     String modMultOverrides,
     String excludedEntities,
     String bossEntities,
@@ -83,7 +82,6 @@ public record ConfigSnapshotPayload(
             ByteBufCodecs.DOUBLE.encode(buf, p.worldDamageExponent);
             ByteBufCodecs.DOUBLE.encode(buf, p.modMultMinecraft);
             ByteBufCodecs.DOUBLE.encode(buf, p.modMultDefault);
-            ByteBufCodecs.DOUBLE.encode(buf, p.modMultApotheosis);
             ByteBufCodecs.STRING_UTF8.encode(buf, p.modMultOverrides);
             ByteBufCodecs.STRING_UTF8.encode(buf, p.excludedEntities);
             ByteBufCodecs.STRING_UTF8.encode(buf, p.bossEntities);
@@ -118,7 +116,6 @@ public record ConfigSnapshotPayload(
             ByteBufCodecs.BOOL.decode(buf),
             ByteBufCodecs.DOUBLE.decode(buf),
             ByteBufCodecs.BOOL.decode(buf),
-            ByteBufCodecs.DOUBLE.decode(buf),
             ByteBufCodecs.DOUBLE.decode(buf),
             ByteBufCodecs.DOUBLE.decode(buf),
             ByteBufCodecs.DOUBLE.decode(buf),

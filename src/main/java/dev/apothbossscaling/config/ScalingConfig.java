@@ -69,7 +69,6 @@ public final class ScalingConfig {
     private static final ModConfigSpec.DoubleValue MOB_ARMOR_CAP;
     private static final ModConfigSpec.DoubleValue MOD_MULT_MINECRAFT;
     private static final ModConfigSpec.DoubleValue MOD_MULT_DEFAULT;
-    private static final ModConfigSpec.DoubleValue MOD_MULT_APOTHEOSIS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> MOD_MULT_OVERRIDES;
 
     private static final Map<String, ModConfigSpec.DoubleValue> MAX_HEALTH_MULT = new HashMap<>();
@@ -148,9 +147,6 @@ public final class ScalingConfig {
         MOD_MULT_DEFAULT = BUILDER
             .comment("Multiplicador extra para mobs de outros mods (fallback) aplicado sobre o multiplicador do tier.")
             .defineInRange("default", 1.0, 0.0, 100.0);
-        MOD_MULT_APOTHEOSIS = BUILDER
-            .comment("Multiplicador extra para bosses do Apotheosis (Invaders/Elites), aplicado sobre o multiplicador do tier.")
-            .defineInRange("apotheosis", 0.7, 0.0, 100.0);
         MOD_MULT_OVERRIDES = BUILDER
             .comment("Overrides por mod no formato \"modid:multiplicador\" (ex.: \"iceandfire:1.7\").")
             .defineListAllowEmpty("overrides", List.of(), () -> "", o -> o instanceof String);
@@ -329,10 +325,6 @@ public final class ScalingConfig {
         return MOD_MULT_DEFAULT.get();
     }
 
-    public static double modMultApotheosis() {
-        return MOD_MULT_APOTHEOSIS.get();
-    }
-
     public static List<String> modMultOverrides() {
         return List.copyOf(MOD_MULT_OVERRIDES.get());
     }
@@ -448,7 +440,6 @@ public final class ScalingConfig {
                 case "mob_armor_cap" -> MOB_ARMOR_CAP.set(clamp(Double.parseDouble(value), 0.0, 100.0));
                 case "mod_scaling.minecraft" -> MOD_MULT_MINECRAFT.set(clamp(Double.parseDouble(value), 0.0, 100.0));
                 case "mod_scaling.default" -> MOD_MULT_DEFAULT.set(clamp(Double.parseDouble(value), 0.0, 100.0));
-                case "mod_scaling.apotheosis" -> MOD_MULT_APOTHEOSIS.set(clamp(Double.parseDouble(value), 0.0, 100.0));
                 case "mod_scaling.overrides" -> MOD_MULT_OVERRIDES.set(parseList(value));
                 case "reset_tiers" -> {
                     for (int i = 0; i < TIERS.length; i++) {
@@ -609,7 +600,7 @@ public final class ScalingConfig {
             playerHealthExponent("mini_boss"), playerDamageExponent("mini_boss"),
             playerHealthExponent("boss"), playerDamageExponent("boss"),
             playerHealthExponent("world_boss"), playerDamageExponent("world_boss"),
-            modMultMinecraft(), modMultDefault(), modMultApotheosis(), String.join(",", modMultOverrides()),
+            modMultMinecraft(), modMultDefault(), String.join(",", modMultOverrides()),
             String.join(",", excludedEntities()),
             String.join(",", bossEntities()),
             String.join(",", miniBossEntities()), String.join(",", worldBossEntities()),
