@@ -37,9 +37,9 @@ public final class ScalingConfig {
     /** Tiers do Apotheosis, em ordem (mesmos nomes de {@code WorldTier#getSerializedName()}). */
     public static final String[] TIERS = { "haven", "frontier", "ascent", "summit", "pinnacle" };
 
-    private static final double[] DEFAULT_HEALTH = { 1.0, 1.08, 1.16, 1.25, 1.35 };
+    private static final double[] DEFAULT_HEALTH = { 1.0, 1.04, 1.08, 1.12, 1.16 };
     private static final double[] DEFAULT_DAMAGE = { 1.0, 1.05, 1.1, 1.15, 1.2 };
-    private static final double[] DEFAULT_ARMOR = { 1.0, 1.05, 1.1, 1.15, 1.2 };
+    private static final double[] DEFAULT_ARMOR = { 1.0, 1.03, 1.08, 1.13, 1.18 };
     private static final double[] DEFAULT_MINI_HEALTH = { 1.0, 1.1, 1.2, 1.4, 1.6 };
     private static final double[] DEFAULT_MINI_DAMAGE = { 1.0, 1.05, 1.1, 1.15, 1.25 };
     private static final double[] DEFAULT_MINI_ARMOR = { 1.0, 1.0, 1.0, 1.0, 1.0 };
