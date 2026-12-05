@@ -12,12 +12,14 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 /**
  * Aplica/remove modificadores de atributo de forma <b>idempotente</b>.
  * <p>
- * O ID do modificador é <b>independente de tier</b> (ex.: {@code apothboss_scaling:max_health}), para que a
+ * O ID do modificador é <b>independente de tier</b> (ex.: {@code junners_boss_and_mob_scaling:max_health}), para que a
  * reaplicação com um tier diferente <b>substitua</b> o modificador anterior em vez de acumular (via
  * {@link AttributeInstance#addOrReplacePermanentModifier(AttributeModifier)}). O tier aplicado é registrado à
  * parte em {@code ScalingAttachments.SCALED_TIER}.
  */
 public final class AttributeScaler {
+
+    private static final String LEGACY_MODID = "apothboss_scaling";
 
     private AttributeScaler() {}
 
@@ -36,6 +38,7 @@ public final class AttributeScaler {
         if (instance == null) {
             return;
         }
+        instance.removeModifier(ResourceLocation.fromNamespaceAndPath(LEGACY_MODID, "armor"));
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(JunnersBossAndMobScaling.MODID, "armor");
         AttributeModifier mine = instance.getModifier(id);
         double withoutMine = mine == null ? instance.getValue() : instance.getValue() - mine.amount();
@@ -54,6 +57,7 @@ public final class AttributeScaler {
         if (instance == null) {
             return; // entidade não declara o atributo — ignora graciosamente
         }
+        instance.removeModifier(ResourceLocation.fromNamespaceAndPath(LEGACY_MODID, attrName));
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(JunnersBossAndMobScaling.MODID, attrName);
         if (!needsScaling(multiplier)) {
             instance.removeModifier(id);

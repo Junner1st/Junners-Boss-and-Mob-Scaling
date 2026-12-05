@@ -26,13 +26,13 @@ A NeoForge mod for **Minecraft 1.21.1** that scales hostile mobs and bosses usin
 
 ## In-game screen
 
-Install the mod on the client to open its screen with **Ctrl+S** (remappable) or the client command **`/apothboss_scaling`**. The screen shows the current tier, multipliers, settings, entity lists, and nearby scaled mobs. Operators with permission level 2 can edit the settings; other players can view them.
+Install the mod on the client to open its screen with **Ctrl+S** (remappable) or the client command **`/junners_boss_and_mob_scaling`**. The screen shows the current tier, multipliers, settings, entity lists, and nearby scaled mobs. Operators with permission level 2 can edit the settings; other players can view them.
 
 The mod can run on a server without being installed on the connecting client. Scaling happens on the server, and screen packets use an optional network channel. Clients without the mod simply cannot use the screen.
 
 ## Configuration
 
-The config is generated at `<server dir>/config/junners_boss_and_mob_scaling.toml`. If the old `config/apothboss_scaling-server.toml` exists and the new file does not, its values are copied on first startup. The internal mod ID, resource namespace, and client command remain `apothboss_scaling` for compatibility with existing worlds.
+The config is generated at `<server dir>/config/junners_boss_and_mob_scaling.toml`. If the old `config/apothboss_scaling-server.toml` exists and the new file does not, its values are copied on first startup. The mod ID, resource namespace, and client command are `junners_boss_and_mob_scaling`. Existing attribute modifiers from the former `apothboss_scaling` namespace are removed when affected mobs are scaled again.
 
 | Section | Purpose |
 | --- | --- |

@@ -1,5 +1,6 @@
 package org.junner.client;
 
+import org.junner.JunnersBossAndMobScaling;
 import org.junner.config.Presets;
 import org.junner.config.ScalingConfig;
 import org.junner.net.ConfigSnapshotPayload;
@@ -59,7 +60,7 @@ public final class ScalingOverviewScreen extends Screen {
     private EditBox selectedModMultBox;
 
     public ScalingOverviewScreen() {
-        super(Component.translatable("screen.apothboss_scaling.overview"));
+        super(Component.translatable("screen." + JunnersBossAndMobScaling.MODID + ".overview"));
     }
 
     @Override

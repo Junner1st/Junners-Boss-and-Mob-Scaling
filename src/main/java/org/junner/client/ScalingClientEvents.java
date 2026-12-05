@@ -31,7 +31,7 @@ public final class ScalingClientEvents {
     @SubscribeEvent
     public static void registerCommands(RegisterClientCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
-        dispatcher.register(Commands.literal("apothboss_scaling")
+        dispatcher.register(Commands.literal(JunnersBossAndMobScaling.MODID)
             .executes(ctx -> {
                 open();
                 return 1;

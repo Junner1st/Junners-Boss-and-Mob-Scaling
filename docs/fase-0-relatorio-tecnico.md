@@ -137,8 +137,8 @@ mob.setHealth(healthPct * mob.getMaxHealth());
 ## 9. Arquitetura recomendada
 
 ```
-dev.<user>.apothbossscaling
-├── ApotheosisBossScaling       (mod principal)
+org.junner
+├── JunnersBossAndMobScaling    (mod principal)
 ├── config/
 │   ├── ScalingConfig           (NeoForge ModConfigSpec / TOML, server-side)
 │   └── Presets                 (Balanced / Hard / Brutal / Nightmare — só dados)

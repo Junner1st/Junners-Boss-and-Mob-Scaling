@@ -17,8 +17,8 @@
 ## 1. Estrutura de pacotes
 
 ```
-dev.<user>.apothbossscaling
-├── ApotheosisBossScaling              # @Mod principal: registra config, attachments, handlers
+org.junner
+├── JunnersBossAndMobScaling           # @Mod principal: registra config, attachments, handlers
 ├── config
 │   ├── ScalingConfig                  # ModConfigSpec (TOML), server-side (COMMON)
 │   ├── TierMultipliers                # record: tier -> multiplicadores por atributo
@@ -60,10 +60,10 @@ public static WorldTier tierOf(Player player) {
 
 ### Registro no mod
 
-`ApotheosisBossScaling` declara a dependência no `neoforge.mods.toml`:
+`JunnersBossAndMobScaling` declara a dependência no `neoforge.mods.toml`:
 
 ```toml
-[[dependencies.apotheosisboss_scaling]]
+[[dependencies.junners_boss_and_mob_scaling]]
     modId = "apotheosis"
     type = "required"
     versionRange = "[8.0.0,)"
@@ -80,7 +80,7 @@ Apotheosis (`tiers/augments/AttributeAugment.java`):
 
 - `AttributeInstance inst = entity.getAttribute(Attributes.MAX_HEALTH);` — se `null`, ignora.
 - Criar `AttributeModifier` com `ResourceLocation` **determinístico** do nosso mod,
-  ex.: `apothbossscaling:tier/<tier>/<attribute>`.
+  ex.: `junners_boss_and_mob_scaling:<attribute>`.
 - `inst.addOrReplacePermanentModifier(modifier)` — reaplicar substitui (não acumula).
 - Operação recomendada: `Operation.ADD_MULTIPLIED_BASE` com valor `(mult - 1.0)`, ou
   `ADD_VALUE` calculado `(base * mult - base)`. Para multiplicadores puros, usar
@@ -237,7 +237,7 @@ Sem API universal de boss. Combinar:
   entidades (dados mockados), idempotência de `AttributeScaler` (não duplica modificador).
 - **GameTest / integração** (Fase 2+): spawn de mob em tier configurado → verificar
   `getMaxHealth()` e `getAttributeValue(ATTACK_DAMAGE)`; salvar/recarregar mundo → scaling mantido.
-- **Logs de debug**: `-Dapothboss_scaling.debug=true` (ou config) habilita logs de aplicação
+- **Logs de debug**: `general.debug_log = true` na config habilita logs de aplicação
   (entidade, tier, multiplicadores), espelhando o `DEBUG_MOBS` do Apotheosis.
 
 ---

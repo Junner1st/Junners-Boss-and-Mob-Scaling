@@ -17,12 +17,12 @@ import net.neoforged.neoforge.client.settings.KeyModifier;
 public final class ScalingClientSetup {
 
     public static final KeyMapping OPEN = new KeyMapping(
-        "key.apothboss_scaling.open",
+        "key." + JunnersBossAndMobScaling.MODID + ".open",
         KeyConflictContext.IN_GAME,
         KeyModifier.CONTROL,
         InputConstants.Type.KEYSYM,
         InputConstants.KEY_S,
-        "key.categories.apothboss_scaling");
+        "key.categories." + JunnersBossAndMobScaling.MODID);
 
     private ScalingClientSetup() {}
 
