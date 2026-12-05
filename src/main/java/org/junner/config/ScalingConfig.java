@@ -220,7 +220,7 @@ public final class ScalingConfig {
 
     public static void register(ModContainer container) {
         Path configDir = FMLPaths.CONFIGDIR.get();
-        Path current = configDir.resolve("junners_boss_and_mob_scaling.toml");
+        Path current = configDir.resolve(JunnersBossAndMobScaling.CONFIG_FILE_NAME);
         Path previous = configDir.resolve("apothboss_scaling-server.toml");
         if (Files.isRegularFile(previous) && !Files.exists(current)) {
             try {
@@ -229,7 +229,7 @@ public final class ScalingConfig {
                 JunnersBossAndMobScaling.LOGGER.warn("Could not migrate the previous config to {}", current, e);
             }
         }
-        container.registerConfig(ModConfig.Type.COMMON, SPEC, "junners_boss_and_mob_scaling.toml");
+        container.registerConfig(ModConfig.Type.COMMON, SPEC, JunnersBossAndMobScaling.CONFIG_FILE_NAME);
     }
 
     /** Update only an untouched set of old defaults when the config loads. */
@@ -424,7 +424,7 @@ public final class ScalingConfig {
 
     public static void debug(String msg, Object... args) {
         if (DEBUG_LOG.get()) {
-            JunnersBossAndMobScaling.LOGGER.debug("[ApothBossScaling] " + msg, args);
+            JunnersBossAndMobScaling.LOGGER.debug("[" + JunnersBossAndMobScaling.DISPLAY_NAME + "] " + msg, args);
         }
     }
 
@@ -567,7 +567,7 @@ public final class ScalingConfig {
             return true;
         }
         catch (Exception e) {
-            JunnersBossAndMobScaling.LOGGER.warn("Falha ao aplicar atualização de config ({} = {}): {}", field, value, e.getMessage());
+            JunnersBossAndMobScaling.LOGGER.warn("Could not apply config update ({} = {}): {}", field, value, e.getMessage());
             return false;
         }
     }

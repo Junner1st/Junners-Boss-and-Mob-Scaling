@@ -1,117 +1,54 @@
 # Junner's Boss and Mob Scaling
 
-Mod complementar para **Minecraft 1.21.1 (NeoForge)** que integra o sistema de **World Tier do
-Apotheosis** aos bosses e monstros de outros mods.
+A NeoForge mod for **Minecraft 1.21.1** that scales hostile mobs and bosses using the nearest player's **Apotheosis World Tier**. It adds configurable health, damage, and armor scaling, with separate multipliers for common mobs, mini-bosses, bosses, and world bosses. It does not change Apotheosis item reforging or armor toughness.
 
-O Apotheosis já escala monstros por tier, mas **apenas defensivamente** (armadura, armor toughness,
-redução de dano). Ele **não escala `max_health` nem `attack_damage`**, o que faz bosses de mods
-externos ficarem fracos no tier final (Pinnacle). Este mod preenche essa lacuna com
-**multiplicadores independentes por atributo e por tier**.
+## Requirements
 
-## Requisitos
+- Minecraft 1.21.1, NeoForge 21.1+, and Apotheosis 8.x.
+- Java 21 to build from source.
+- Ice and Fire CE and Eternal Starlight are optional. Their entity rules activate only when those entities are present.
 
-- JDK 21 (o Gradle baixa automaticamente via `foojay-resolver`, mas ter um JDK 21 instalado ajuda).
-- Apotheosis **8.x** (dependência obrigatória, resolvida via Modrinth Maven).
+## How scaling works
 
-## Como compilar
+- On spawn or when an entity joins a level, the mod reads the nearest player's Apotheosis World Tier. If no player is available at that point, the entity is not scaled.
+- Common hostile mobs use the `multipliers` curve. Bosses use separate `mini_boss_multipliers`, `boss_multipliers`, and `world_boss_multipliers` curves.
+- Manual entity lists take priority: `world_boss_entities`, then `mini_boss_entities`, then `boss_entities`. Otherwise, an entity with a `ServerBossEvent` boss bar is treated as a boss. Other hostile mobs are common mobs.
+- Maximum health and armor use persistent attribute modifiers. Damage dealt by scaled mobs is multiplied in the incoming damage event, including melee, projectile, and magic damage. The mod preserves the mob's health percentage when its maximum health changes.
+- Extra per-mod multipliers can be applied to vanilla mobs, other mods by default, or named mod IDs. Boss armor is capped separately from common mob armor.
+- Nearby player counts affect boss health and damage through configurable exponents. The default exponents are Mini-Boss 0.10/0.00, Boss 0.20/0.00, and World Boss 0.30/0.05 (health/damage). Armor is unaffected by player count. Dynamic recalculation runs about every two seconds when enabled.
+- Applied scaling is stored on the entity and reapplied when the entity joins a level. Apotheosis Invaders and Elites, as well as entities in `excluded_entities`, are excluded.
+
+### Optional entity rules
+
+**Ice and Fire CE:** Wild dragons at stages 3, 4, and 5 are mini-bosses, bosses, and world bosses respectively. Hydra and ancient Sea Serpents are bosses. Gorgons, Cyclopes, ordinary Sea Serpents, giant Death Worms, and Dread Liches are mini-bosses. Other combat mobs are common mobs; tamed creatures, young dragons, and noncombat creatures are excluded. These rules use `iceandfire:*` entity IDs and do not require Ice and Fire CE as a dependency.
+
+**Eternal Starlight:** The Gatekeeper, Starlight Golem, and Lunar Monstrosity are bosses; Permafrost is a mini-boss. These rules use `eternal_starlight:*` entity IDs. Manual lists still take priority.
+
+## In-game screen
+
+Install the mod on the client to open its screen with **Ctrl+S** (remappable) or the client command **`/apothboss_scaling`**. The screen shows the current tier, multipliers, settings, entity lists, and nearby scaled mobs. Operators with permission level 2 can edit the settings; other players can view them.
+
+The mod can run on a server without being installed on the connecting client. Scaling happens on the server, and screen packets use an optional network channel. Clients without the mod simply cannot use the screen.
+
+## Configuration
+
+The config is generated at `<server dir>/config/junners_boss_and_mob_scaling.toml`. If the old `config/apothboss_scaling-server.toml` exists and the new file does not, its values are copied on first startup. The internal mod ID, resource namespace, and client command remain `apothboss_scaling` for compatibility with existing worlds.
+
+| Section | Purpose |
+| --- | --- |
+| `general` | Enable scaling, select attributes and mob types, turn on debug logging, and set exclusion or manual boss lists. |
+| `multipliers` | Common mob health, damage, and armor per tier: `haven`, `frontier`, `ascent`, `summit`, `pinnacle`. |
+| `mini_boss_multipliers`, `boss_multipliers`, `world_boss_multipliers` | Independent health, damage, and armor curves for each boss category. |
+| `player_scaling` | Nearby-player radius, dynamic updates, and category-specific health/damage exponents. |
+| `mod_scaling` | Extra multipliers for `minecraft`, `default`, and `overrides` entries such as `"iceandfire:1.7"`. |
+| `limits` | Separate armor caps for common mobs and bosses. |
+
+The preset buttons update the common mob and boss curves. Mini-boss and world boss curves can be edited or reset independently in the Tiers tab. Existing custom config values are preserved unless you change them in the screen or TOML.
+
+## Build
 
 ```bash
 ./gradlew build
 ```
 
-O jar gerado fica em `build/libs/junners_boss_and_mob_scaling-<versão>.jar`.
-
-> Na primeira execução o Gradle baixa o NeoForge, o Minecraft e o Apotheosis (pode demorar).
-> Use `./gradlew --refresh-dependencies` se faltar alguma dependência.
-
-Executar o cliente/servidor de desenvolvimento:
-
-```bash
-./gradlew runClient
-./gradlew runServer
-```
-
-Rodar os testes:
-
-```bash
-./gradlew test
-```
-
-## Como funciona
-
-1. **Detecção do tier** (`tier.TierResolver`): lê o World Tier do jogador mais próximo via API
-   pública do Apotheosis (`WorldTier.getTier`), no momento do spawn/join da entidade.
-2. **Scaling de atributos** (`scaling.AttributeScaler`): aplica `AttributeModifier` idempotente
-   (`addOrReplacePermanentModifier`) sobre `Attributes.MAX_HEALTH` e `Attributes.ARMOR`.
-3. **Scaling de Attack Damage** (`scaling.DamageScaler`): multiplica o dano no
-   `LivingIncomingDamageEvent`, cobrindo melee, projéteis e magia de forma uniforme.
-4. **Persistência** (`attachment.ScalingAttachments`): guarda o tier aplicado e o multiplicador de
-   dano em anexos (attachments) serializados e **reaplica de forma idempotente** no join da
-   entidade — o scaling sobrevive a save/load, chunk load, teletransporte e troca de dimensão.
-5. **Scaling por jogadores** (`ScalingEngine.playerMultiplier`): vida e dano usam expoentes
-   independentes por categoria (`jogadoresPróximos ^ expoente`), com reavaliação dinâmica (~2s).
-   A armadura não recebe multiplicador de jogadores.
-6. **Categorias de boss** (`scaling.EntityClassifier`): entidades com `ServerBossEvent` entram em
-   **Boss** por padrão. As listas `mini_boss_entities`, `boss_entities` e `world_boss_entities`
-   definem categorias manualmente, com prioridade World Boss > Mini-Boss > Boss.
-   Entidades fora das listas e sem boss bar seguem as regras de monstros comuns.
-7. **Ice and Fire CE** (opcional): dragões selvagens Stage 3/4/5 são Mini-Boss/Boss/World Boss;
-   Hydra e Sea Serpent antigo são Boss; Gorgon, Cyclops, Sea Serpent comum, Death Worm gigante
-   e Dread Lich são Mini-Boss. Outros mobs de combate usam Common. Criaturas domesticadas,
-   dragões jovens e criaturas não combatentes ficam excluídos. Invaders e Elites do Apotheosis
-   também ficam excluídos. A integração usa os IDs `iceandfire:*`, sem dependência do mod.
-8. **Eternal Starlight** (opcional): The Gatekeeper, Starlight Golem e Lunar Monstrosity são
-   Boss; Permafrost é Mini-Boss. A classificação usa os IDs `eternal_starlight:*`, sem
-   dependência do mod. As listas manuais continuam tendo prioridade.
-
-O mod é **server-side** no scaling (atributos sincronizam automaticamente), e **cliente+servidor** para a
-interface (abaixo).
-
-## Interface (tela)
-
-- Abra com **Ctrl+S** (configurável) ou o comando **`/apothboss_scaling`**.
-- **Client opcional**: o mod funciona num servidor mesmo que o cliente **não** o tenha instalado (o scaling é
-  server-side). Sem o mod no cliente, apenas a tela fica indisponível — os packets da tela são registrados como
-  *optional*, então clientes sem o mod não são desconectados.
-- Mostra o **tier atual**, os **multiplicadores por tier**, os **toggles**, as **listas**
-  e as **entidades escaladas próximas**.
-- **Edição in-game** (multiplicadores, toggles, listas) — **apenas para operadores** (permissão nível 2,
-  mesmo critério do comando `set_world_tier` do Apotheosis). Para não-OP a tela fica em modo somente leitura.
-
-## Configuração
-
-O arquivo é gerado em `<server dir>/config/junners_boss_and_mob_scaling.toml`.
-Se `config/apothboss_scaling-server.toml` existir, seus valores são copiados para o novo nome na primeira execução.
-O ID interno do mod e o comando `/apothboss_scaling` permanecem iguais para preservar a compatibilidade com saves existentes.
-Destaques:
-
-- `general.enabled`, `scale_common_mobs`, `scale_bosses` — toggles gerais.
-- `general.max_health`, `general.attack_damage`, `general.armor` — ativa/desativa cada atributo.
-- `general.excluded_entities`, `general.mini_boss_entities`, `general.boss_entities`,
-  `general.world_boss_entities` — listas por entity id (`modid:entidade`).
-- `multipliers.<tier>.max_health` / `.attack_damage` / `.armor` — multiplicadores por tier
-  (`haven`, `frontier`, `ascent`, `summit`, `pinnacle`).
-- `mini_boss_multipliers.<tier>`, `boss_multipliers.<tier>` e
-  `world_boss_multipliers.<tier>` — curvas de vida, dano e armadura de cada categoria.
-  Armor Toughness permanece sem multiplicador adicional (1.0×).
-- `player_scaling.enabled`, `radius`, `dynamic` e os expoentes de vida/dano por categoria
-  (Mini-Boss 0.10/0.00, Boss 0.20/0.00, World Boss 0.30/0.05).
-  Ao carregar um mundo, os seis expoentes antigos são atualizados apenas quando ainda correspondem
-  exatamente aos padrões anteriores; valores personalizados são preservados.
-- `mod_scaling.minecraft` / `.default` / `.overrides` — fator extra por mod, aplicado sobre o
-  multiplicador do tier (`final = tier × mod`). `minecraft` = mobs vanilla (padrão 1.0), `default` =
-  outros mods (padrão 1.0), e `overrides` = lista `"modid:multiplicador"` por mod específico.
-
-Os botões de preset existentes alteram Common e Boss; Mini-Boss e World Boss têm curvas
-independentes, editáveis e restauráveis na aba Tiers. Configurações de mundos já existentes
-preservam valores personalizados até serem redefinidas na interface ou no TOML.
-
-## Status
-
-| Fase | Estado |
-|---|---|
-| Fase 0 — Investigação | ✅ concluída (`docs/fase-0-relatorio-tecnico.md`) |
-| Fase 1 — Arquitetura | ✅ concluída (`docs/fase-1-arquitetura.md`) |
-| Fase 2 — MVP | ✅ implementado (este código) |
-| Fase 3 — Compatibilidade | pendente |
-| Fase 4 — Balanceamento/presets | pendente |
+The JAR is written to `build/libs/junners_boss_and_mob_scaling-<version>.jar`. The Gradle build downloads the required development dependencies. For local development, use `./gradlew runClient` or `./gradlew runServer`. Run tests with `./gradlew test`.

@@ -22,6 +22,8 @@ import org.slf4j.Logger;
 public final class JunnersBossAndMobScaling {
 
     public static final String MODID = "apothboss_scaling";
+    public static final String DISPLAY_NAME = "Junner's Boss and Mob Scaling";
+    public static final String CONFIG_FILE_NAME = "junners_boss_and_mob_scaling.toml";
 
     public static final Logger LOGGER = LogUtils.getLogger();
 

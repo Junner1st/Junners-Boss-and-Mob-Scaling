@@ -75,7 +75,7 @@ public final class ScalingEngine {
         mob.setData(ScalingAttachments.DAMAGE_MULTIPLIER.get(), (float) damageMult);
         mob.setHealth(healthPct * mob.getMaxHealth());
 
-        ScalingConfig.debug("Escalado {} para tier {} (vida x{}, dano x{})", mob.getName().getString(), tierName, healthMult, damageMult);
+        ScalingConfig.debug("Scaled {} to tier {} (health x{}, damage x{})", mob.getName().getString(), tierName, healthMult, damageMult);
     }
 
     private static void reapply(Mob mob, String tierName) {
@@ -134,7 +134,7 @@ public final class ScalingEngine {
 
         if (changed) {
             mob.setData(ScalingAttachments.DAMAGE_MULTIPLIER.get(), (float) damageMult);
-            ScalingConfig.debug("Reescalado {} por jogadores próximos (vida x{}, dano x{}, armadura x{})", mob.getName().getString(), healthMult, damageMult, armorMult);
+            ScalingConfig.debug("Rescaled {} for nearby players (health x{}, damage x{}, armor x{})", mob.getName().getString(), healthMult, damageMult, armorMult);
         }
         if (ScalingConfig.scaleMaxHealth()) {
             mob.setHealth(healthPct * mob.getMaxHealth());
