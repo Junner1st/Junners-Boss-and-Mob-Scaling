@@ -3,6 +3,7 @@ package org.junner.attachment;
 import com.mojang.serialization.Codec;
 import org.junner.JunnersBossAndMobScaling;
 import java.util.function.Supplier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -18,6 +19,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  */
 public final class ScalingAttachments {
 
+    private static final String LEGACY_MODID = "apothboss_scaling";
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
         DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, JunnersBossAndMobScaling.MODID);
 
@@ -45,6 +47,12 @@ public final class ScalingAttachments {
     private ScalingAttachments() {}
 
     public static void register(IEventBus bus) {
+        // Resolve attachment IDs written before the mod ID changed to their current types.
+        for (String name : new String[] { "scaled_tier", "damage_multiplier", "is_boss" }) {
+            ATTACHMENT_TYPES.addAlias(
+                ResourceLocation.fromNamespaceAndPath(LEGACY_MODID, name),
+                ResourceLocation.fromNamespaceAndPath(JunnersBossAndMobScaling.MODID, name));
+        }
         ATTACHMENT_TYPES.register(bus);
     }
 }
