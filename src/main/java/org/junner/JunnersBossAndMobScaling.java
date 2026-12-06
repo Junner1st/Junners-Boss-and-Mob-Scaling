@@ -28,7 +28,11 @@ public final class JunnersBossAndMobScaling {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public JunnersBossAndMobScaling(IEventBus modEventBus, ModContainer modContainer) {
-        modEventBus.addListener((ModConfigEvent.Loading event) -> ScalingConfig.migratePlayerScalingDefaults(event));
+        modEventBus.addListener((ModConfigEvent.Loading event) -> {
+            ScalingConfig.migratePlayerScalingDefaults(event);
+            ScalingConfig.removeTomlIndentation(event);
+        });
+        modEventBus.addListener((ModConfigEvent.Reloading event) -> ScalingConfig.removeTomlIndentation(event));
         ScalingConfig.register(modContainer);
         ScalingAttachments.register(modEventBus);
         NeoForge.EVENT_BUS.register(new ScalingEventHandler());

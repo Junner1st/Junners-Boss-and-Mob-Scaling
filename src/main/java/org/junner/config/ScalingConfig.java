@@ -1,11 +1,14 @@
 package org.junner.config;
 
+import com.electronwill.nightconfig.core.io.WritingMode;
+import com.electronwill.nightconfig.toml.TomlWriter;
 import org.junner.JunnersBossAndMobScaling;
 import org.junner.attachment.ScalingAttachments;
 import org.junner.net.ConfigSnapshotPayload;
 import org.junner.scaling.EntityClassifier;
 import org.junner.tier.TierResolver;
 import java.io.IOException;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -253,6 +256,28 @@ public final class ScalingConfig {
             PLAYER_DAMAGE_EXPONENT.get(categories[i]).set(newDamage[i]);
         }
         SPEC.save();
+    }
+
+    /** Keep the generated config flat, including after in-game saves and external reloads. */
+    public static void removeTomlIndentation(ModConfigEvent event) {
+        ModConfig config = event.getConfig();
+        if (config.getSpec() != SPEC || config.getType() != ModConfig.Type.COMMON
+            || config.getLoadedConfig() == null) {
+            return;
+        }
+
+        Path path = config.getFullPath();
+        TomlWriter writer = new TomlWriter();
+        writer.setIndent("");
+        StringWriter formatted = new StringWriter();
+        writer.write(config.getLoadedConfig().config(), formatted);
+        try {
+            if (!formatted.toString().equals(Files.readString(path))) {
+                writer.write(config.getLoadedConfig().config(), path, WritingMode.REPLACE_ATOMIC);
+            }
+        } catch (IOException e) {
+            JunnersBossAndMobScaling.LOGGER.warn("Could not remove indentation from {}", path, e);
+        }
     }
 
     // ---- getters ----
